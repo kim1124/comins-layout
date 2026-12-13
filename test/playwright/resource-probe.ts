@@ -69,6 +69,18 @@ async function waitForPageToSettle(page: Page, idleMs = 100) {
   }, idleMs);
 }
 
+// React's development build stores an Error stack on elements it creates, up to
+// a per-second limit. How many one retained render keeps therefore depends on
+// timing and moves this heap by up to 3MB (18%) without any package allocation.
+// V8 skips the capture when stackTraceLimit is not a plain number.
+function disableErrorStackCapture() {
+  Object.defineProperty(Error, "stackTraceLimit", {
+    configurable: true,
+    get: () => undefined,
+    set: () => undefined,
+  });
+}
+
 async function readResourceCounters(page: Page): Promise<ResourceCounters> {
   await waitForPageToSettle(page);
 
@@ -192,6 +204,7 @@ async function resizeWidget(page: Page, widget: Locator, deltaX: number, deltaY:
 }
 
 export async function verifyDashboardResourceStability(page: Page, testInfo: TestInfo, framework: "react" | "vue") {
+  await page.addInitScript(disableErrorStackCapture);
   test.setTimeout(120_000);
 
   const diagnostics = collectBrowserDiagnostics(page);

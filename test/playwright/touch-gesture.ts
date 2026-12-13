@@ -5,6 +5,10 @@ type Point = {
   y: number;
 };
 
+// GridStack 13.3 starts a touch drag only after a 300ms hold so quick swipes
+// still scroll the page. Stay below the browser's ~500ms long-press threshold.
+const TOUCH_HOLD_MS = 400;
+
 async function dispatchTouchGesture(
   page: Page,
   start: Point,
@@ -18,6 +22,8 @@ async function dispatchTouchGesture(
       type: "touchStart",
       touchPoints: [{ id: 1, x: start.x, y: start.y, radiusX: 8, radiusY: 8, force: 1 }],
     });
+
+    await page.waitForTimeout(TOUCH_HOLD_MS);
 
     for (let step = 1; step <= steps; step += 1) {
       await session.send("Input.dispatchTouchEvent", {
