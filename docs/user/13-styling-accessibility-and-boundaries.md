@@ -39,3 +39,9 @@ Built-in action buttons are keyboard-operable and use the widget title plus `act
 Use `showControls`, `renderWidget`, and `renderWidgetActions` to adapt the shell without bypassing controlled state.
 
 Widget action controls preserve native touch taps instead of forwarding their touch start into the ancestor drag handle. For narrow containers, configure responsive columns that leave room for the title and actions. In content-sizing mode, the shell uses intrinsic height; overriding it with `height: 100%` can prevent content from shrinking the widget.
+
+No Comins design system is required. Consumers can provide keyboard alternatives to pointer/touch placement and resizing through public state helpers or commands.
+
+Type declarations and declaration maps are included and verified with TypeScript 6. The representative Firefox scenarios use `@firefox-parity`; the mobile touch scenarios use `@mobile-touch` with a Pixel 7 Chromium profile. Chrome automation uses Playwright Chromium. Chromium engine compatibility includes Edge-class engines, but branded Edge is not directly certified. Before `1.0.0`, only the latest published version receives security fixes.
+
+Runtime requests, remote asset loading, telemetry, and error reporting are application-owned.

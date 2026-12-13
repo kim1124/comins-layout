@@ -41,23 +41,23 @@ Move and resize callbacks receive `{ id, layout }`. `onBeforeMove`/`onBeforeResi
 
 ## Compatibility aliases
 
-The following aliases remain available throughout `0.2.x` and retain that behavior in `0.3.0`; they are deprecated, with removal deferred to a future version:
+These deprecated aliases retain their `0.2.x` behavior and existing order in `0.3.0`. The previously announced removal is deferred to a future version. New code should use the canonical lifecycle props.
 
-| Deprecated prop | Canonical prop |
-| --- | --- |
-| `onWidgetDragStart` | `onBeforeMove` |
-| `onWidgetDragStop` | `onAfterMove` |
-| `onWidgetResizeStart` | `onBeforeResize` |
-| `onWidgetResizeStop` | `onAfterResize` |
-| `onWidgetHeaderDoubleClick` | `onTitleDoubleClick` |
+| Deprecated prop | Replacement | Preserved `0.2.x` behavior |
+| --- | --- | --- |
+| `onWidgetDragStart` | `onBeforeMove` | Called after `onBeforeMove` |
+| `onWidgetDragStop` | `onAfterMove` | Called after layout commit and before `onAfterMove` |
+| `onWidgetResizeStart` | `onBeforeResize` | Called after `onBeforeResize` |
+| `onWidgetResizeStop` | `onAfterResize` | Called after layout commit and before `onAfterResize` |
+| `onWidgetHeaderDoubleClick` | `onTitleDoubleClick` | Title-only legacy alias called before `onAfterTitleDoubleClick` |
 
-Use canonical props in new code. Playground routes: `/examples/layout/basic`, `/examples/layout/lock`, and `/examples/widget/events`.
+Playground: `/examples/layout/basic`, `/examples/layout/lock`, and `/examples/widget/events`.
 
 ## Explicit size, restore, and title double-click
 
-- `resizeWidget` accepts `(id, { w, h })`, rounds finite dimensions to integers and clamps to minW/maxW/minH/maxH and current columns. Unknown IDs and nonfinite values are ignored. Grid collision handling may reposition peers; automatic content sizing may later recompute height.
+- `resizeWidget` accepts `(id, { w, h })`, rounds finite dimensions to integers and clamps to minW/maxW/minH/maxH and current columns. Unknown IDs and nonfinite values are ignored. The command preserves position where possible, clears legacy view flags, and saves the first pre-resize geometry. Grid collision handling may reposition peers; automatic content sizing may later recompute height.
 - `restoreWidget` restores the first saved geometry before API resizing or a legacy view change. Repeated resizes keep that first snapshot. It is not last-operation undo or a full reset.
-- `maximizeWidget` and `minimizeWidget` remain deprecated with their original behavior: x=0/y=0/full width/height at least 3, or unchanged width/H1, respectively. Use explicit dimensions for new integrations.
+- `maximizeWidget` and `minimizeWidget` remain deprecated with their original behavior: x=0/y=0/full width/height at least 3, or unchanged width/H1, respectively. These legacy modes do not implement fullscreen or constraint-aware minimum size. Use explicit dimensions for new integrations.
 - `titleDoubleClickAction` defaults to `"fill"`: double-clicking a title assigns unused columns in its starting row to that widget, respecting its maximum width. Connect `onLayoutCommit` to controlled state to retain the result. Set `titleDoubleClickAction="none"` for notification-only events or a custom action. Standalone `DashboardWidgetShell` only emits notifications.
 - The default action is blocked by grid/widget movement or resize locks, `staticGrid`, and maximized/minimized state. Imperative state commands and consumer buttons remain independently controlled.
 

@@ -38,6 +38,9 @@ export function DashboardPage() {
       columns={dashboard.columns}
       refreshKey={dashboard.refreshVersion}
       widgets={dashboard.widgets}
+      actionLabels={{ restore: "Restore", remove: "Remove" }}
+      onRestoreWidget={dashboard.commands.restoreWidget}
+      onRemoveWidget={dashboard.commands.removeWidget}
       onLayoutCommit={dashboard.commands.applyLayoutSnapshot}
       renderWidget={(widget) => (
         <div>

@@ -31,3 +31,5 @@ Hook 옵션인 `onLayoutMutation`은 React commit 후 command에 의한 상태 �
 Playground: `/examples/layout/events`, `/examples/widget/events`.
 
 제어 상태 적용 후 엔진이 배치·컬럼 경계·콘텐츠 높이를 보정해도 같은 commit callback으로 변경된 layout을 전달하며 중복은 억제합니다. `refreshKey` 또는 `refresh()`는 크기 맞춤이 설정된 콘텐츠를 다시 측정합니다. 드래그·리사이즈 중에는 보정된 layout commit을 조작 종료까지 지연합니다.
+
+이동·리사이즈가 확정되면 `onWidgetLayoutChange` → `onLayoutCommit` → 기존 stop 별칭 → `onAfterMove` 또는 `onAfterResize` 순서로 호출됩니다. 위젯별 저장에는 `onWidgetLayoutChange`를 사용합니다. 컬럼과 좌표 전체를 reducer에 한 번에 반영하려면 `onLayoutCommit`을 `applyLayoutSnapshot`에 연결합니다.

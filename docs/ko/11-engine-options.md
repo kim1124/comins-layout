@@ -40,3 +40,18 @@ Widget의 `sizeToContent`와 `resizeToContentParent`로 item별 content sizing�
 유효하지 않은 지원 설정은 `DashboardGridConfigurationError`를 발생시킵니다. 목록에 없는 GridStack option은 의도적으로 pass-through하지 않습니다.
 
 이 예제는 cellHeight=1px을 사용하여 헤더·여백·줄바꿈을 포함한 실제 콘텐츠 높이에 1px 단위로 맞춥니다. 항목 추가·삭제 시 실제 요소 높이만큼 증감하며, 저장되는 h도 1px 단위입니다. 항목 하나를 그리드 한 칸으로 환산하지 않습니다.
+
+## 엔진 옵션 갱신
+
+| 적용 방식 | 옵션 | 동작 |
+| --- | --- | --- |
+| 실행 중 동기화 | `cellHeight`, `margin`, `float`, `animate`, `staticGrid`, `minRow`, `maxRow`, `dragHandle`, `resizeHandles`, `alwaysShowResizeHandle` | 어댑터가 실행 중 적용합니다. |
+| 안전한 재초기화 | `rtl`, `sizeToContent` | 제어 상태를 유지하면서 패키지 어댑터를 재생성합니다. |
+| 초기화 전용 | `nonce` | 변경 시 그리드를 다시 마운트합니다. 레이아웃 상태에는 저장하지 않습니다. |
+| `0.2.1`부터 deprecated | `lazyLoad` | GridStack 자체 옵션입니다. React 콘텐츠에는 `lazyRenderWidget`을 사용합니다. |
+
+오류 메시지에는 거부된 설정값이 포함되지 않습니다. 너비 기반 컬럼은 [반응형 레이아웃](./06-responsive-layouts.md), 명시적 크기 조절과 제목 더블 클릭은 [위젯 조작과 액션](./03-widget-interactions-and-actions.md)을 참고합니다.
+
+React/Vue Size To Content 예제 `/examples/advanced/size-to-content`는 `engineOptions={{ sizeToContent: true, cellHeight: 1 }}`을 설정합니다. 저장하는 `h`, `minH`, `maxH`는 1px 단위입니다. 높이가 바뀌어도 위젯 ID와 마운트된 콘텐츠를 유지합니다.
+
+![콘텐츠 높이의 증감이 React 상태에 반영되는 예제](../assets/comins-grid-layout-content-sizing.gif)

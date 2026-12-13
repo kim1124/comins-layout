@@ -39,7 +39,7 @@ Read the API reference in this order: purpose, live example, minimal code, detai
 
 The internal `/readme-demo` route is a deterministic browser fixture used to regenerate README animations. It is not a consumer example or a supported package route.
 
-The five README animations use compact feature fixtures, not this full interface. Their [capture notes](../assets/README.md) identify the exact scenes and source date. Current guides describe version `0.3.0`.
+The five feature animations in the README and topic guides use compact React fixtures. The [capture notes](../assets/README.md) identify their scenes, source revision, and regeneration procedure. The absolute README image URLs reflect the assets published to GitHub. These guides describe `0.3.0`, published to npm on 2026-10-12 (UTC); the GIFs were recorded with that release.
 
 When a guide and an example appear to disagree, treat the current exported TypeScript declarations and focused repository tests as the implementation contract, then report the documentation discrepancy as an issue.
 
@@ -56,3 +56,18 @@ Developers run the Playground locally with `npm run dev`. At widths of 900px or 
 The React and Vue 3 tabs match across all 23 examples in control order, icons, workspace layout, and result presentation; the renderer and API bindings differ. Expand **Feature details · Behavior and API** below the workspace for behavior, constraints, and event or method descriptions. The Vue tab uses component emit and slot names while retaining `onLayoutMutation` as a composable option callback.
 
 Dynamic Widget Size allows W up to the current column count (initially 12); H ranges from 1 to 6. Basic has a 22px gap below the framework tabs. Titles show a grab cursor when movement or resizing is available, and the default cursor when both are disabled or the grid is static.
+
+The local server also exposes `/docs/core-and-vue`. Previous Static Grid URLs redirect to the lock comparison.
+
+## Development and verification
+
+```bash
+npm run test:run           # Vitest suite
+npm run typecheck          # public and internal TypeScript contracts
+npm run build              # production bundle and declarations
+npm run test:e2e           # Playwright browser suite
+npm run verify             # package baseline
+npm run docs:readme-gif    # regenerate the five feature animations atomically
+```
+
+The baseline checks sensitive data, licenses, Core boundaries, lint, Vue types, Vitest, the production build, and framework boundaries. `npm run verify:full` adds desktop Chromium, representative Firefox and Chromium touch scenarios, and the isolated 100-widget Chromium resource gate. The full gate is for publication or an explicit maintainer request.

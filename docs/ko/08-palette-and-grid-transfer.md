@@ -65,3 +65,109 @@ Playground: `/examples/advanced/multi-grid/horizontal`. 페이지의 배치 방�
 React/Vue 예제의 `A → B 전송 허용/차단` 토글은 같은 위젯으로 허용 조건을 비교합니다. 차단 시 A → B 이동·복사는 드래그와 버튼 모두 적용되지 않으며 양쪽 목록을 유지합니다. B → A와 팔레트 추가는 계속 허용합니다. 드래그에는 `acceptExternalWidgets`를 사용하고 버튼도 같은 조건을 검사한 뒤 helper를 호출합니다. 신규 팔레트 위젯은 6×2로 추가되어 6컬럼 Grid A에서는 전체 너비, 12컬럼 Grid B에서는 절반 너비를 차지합니다.
 
 외부 DOM 드롭 대상에서 consumer 제어 상태로 삭제하는 예제는 `/examples/advanced/external-drop-trash`에서 별도로 확인합니다.
+
+## 전송과 외부 드롭
+
+| 방향 | 공개 API | 상태 관리 |
+| --- | --- | --- |
+| 그리드 위젯 → 일반 HTML | `externalDropTargets`, `onWidgetExternalDrop` | 콜백을 받은 소비자가 상태 변경 여부를 결정합니다. |
+| 팔레트·그리드 → 제어 그리드 | `useDashboardDragIn`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `onWidgetDropRequest` | 어댑터가 임시 DOM을 되돌린 뒤 소비자가 요청을 제어 상태에 적용합니다. |
+
+팔레트 후보는 항상 `copy`를 사용합니다. 그리드 송신 기본값은 `move`입니다. 수신 조건에서 거부하면 두 그리드 상태가 유지됩니다. `acceptExternalWidgets`를 설정하고 `onWidgetDropRequest`를 처리하지 않아도 어댑터가 임시 노드를 제거하며 제어 상태를 변경하지 않습니다. 비어 있지 않은 `gridId`는 `acceptExternalWidgets`와 `gridTransferMode`의 필수 조건이며, 잘못된 설정은 `DashboardGridConfigurationError`를 발생시킵니다. 요청을 재처리할 수 있는 앱은 `operationId`로 중복을 제거합니다. 드래그 대체 버튼에서도 같은 순수 삽입·전송 helper를 호출할 수 있습니다. `/examples/transfer`는 `0.2.x` 호환 리디렉션입니다.
+
+## 팔레트와 그리드 전송 예제
+
+```tsx
+import {
+  DashboardGrid,
+  insertDashboardWidgetAtLayout,
+  serializeDashboardState,
+  transferDashboardWidget,
+  useDashboardDragIn,
+  useDashboardGrid,
+  type DashboardWidget,
+  type DashboardWidgetDropRequest,
+} from "comins-grid-layout";
+
+type Data = { kind: "metric" | "restricted" };
+
+const sourceWidget: DashboardWidget<Data> = {
+  id: "source-metric",
+  title: "지표",
+  layout: { id: "source-metric", x: 0, y: 0, w: 2, h: 2 },
+  data: { kind: "metric" },
+};
+
+export function TransferDashboard() {
+  const source = useDashboardGrid<Data>({ initialColumns: 6, initialWidgets: [sourceWidget] });
+  const target = useDashboardGrid<Data>({ initialColumns: 12 });
+  const paletteRef = useDashboardDragIn<Data>({
+    sourceId: "metric-palette",
+    previewLayout: { w: 2, h: 2 },
+    createWidget: () => {
+      const id = crypto.randomUUID();
+      return {
+        id,
+        title: "새 지표",
+        layout: { id, x: 0, y: 0, w: 2, h: 2 },
+        data: { kind: "metric" },
+      };
+    },
+  });
+
+  const applyDrop = (request: DashboardWidgetDropRequest<Data>) => {
+    if (request.source.kind === "palette") {
+      const inserted = insertDashboardWidgetAtLayout(
+        target.state,
+        request.widget,
+        request.targetLayout,
+        request.targetSnapshot,
+      );
+      if (inserted.accepted) {
+        target.commands.restoreLayout(serializeDashboardState(inserted.state));
+      }
+      return;
+    }
+
+    const transferred = transferDashboardWidget({
+      source: source.state,
+      target: target.state,
+      widgetId: request.source.widgetId,
+      targetLayout: request.targetLayout,
+      targetSnapshot: request.targetSnapshot,
+      mode: request.mode,
+    });
+    if (transferred.accepted) {
+      source.commands.restoreLayout(serializeDashboardState(transferred.source));
+      target.commands.restoreLayout(serializeDashboardState(transferred.target));
+    }
+  };
+
+  return (
+    <>
+      <button ref={paletteRef} type="button">지표 드래그</button>
+      <DashboardGrid
+        gridId="source-grid"
+        gridTransferMode="move"
+        columns={source.columns}
+        widgets={source.widgets}
+        onLayoutCommit={source.commands.applyLayoutSnapshot}
+        renderWidget={(widget) => widget.title}
+      />
+      <DashboardGrid
+        gridId="target-grid"
+        acceptExternalWidgets={(candidate) => candidate.widget.data?.kind !== "restricted"}
+        columns={target.columns}
+        widgets={target.widgets}
+        onLayoutCommit={target.commands.applyLayoutSnapshot}
+        onWidgetDropRequest={applyDrop}
+        renderWidget={(widget) => widget.title}
+      />
+    </>
+  );
+}
+```
+
+GIF는 팔레트 삽입과 그리드 간 이동을 보여 줍니다. Playground에서 복사 모드를 선택하면 복사 미리보기를 비교할 수 있습니다.
+
+![팔레트 삽입과 제어 그리드 간 전송 예제](../assets/comins-grid-layout-transfer.gif)

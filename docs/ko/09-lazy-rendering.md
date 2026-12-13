@@ -24,3 +24,5 @@ Skeleton, loading placeholder, 보이지 않을 때 unmount, 데이터 fetch는 
 Playground: `/examples/advanced/lazy-load`.
 
 예제의 이름은 **콘텐츠 지연 렌더링**입니다. 내부 영역을 스크롤하며 실제 콘텐츠 마운트에 따른 렌더링 개수와 위젯별 대기/완료 표시를 확인합니다. 켜짐/꺼짐으로 즉시 렌더링과 비교하고, 켜짐 상태에서 **다시 실험**을 누르면 Grid와 스크롤 위치를 초기화해 최초 진입을 다시 관찰할 수 있습니다. 대기 안내와 집계는 예제 전용 UI이며 패키지의 데이터 로딩 기능이 아닙니다.
+
+![스크롤 경계와 교차한 뒤 마운트되는 React 위젯 콘텐츠](../assets/comins-grid-layout-lazy-rendering.gif)

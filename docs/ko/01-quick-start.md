@@ -38,6 +38,9 @@ export function DashboardPage() {
       columns={dashboard.columns}
       refreshKey={dashboard.refreshVersion}
       widgets={dashboard.widgets}
+      actionLabels={{ restore: "복원", remove: "삭제" }}
+      onRestoreWidget={dashboard.commands.restoreWidget}
+      onRemoveWidget={dashboard.commands.removeWidget}
       onLayoutCommit={dashboard.commands.applyLayoutSnapshot}
       renderWidget={(widget) => (
         <div><span>{widget.data?.label}</span><strong>{widget.data?.value}</strong></div>

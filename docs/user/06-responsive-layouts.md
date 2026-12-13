@@ -34,3 +34,30 @@ Invalid responsive configuration throws `DashboardGridConfigurationError` with a
 Playground: `/examples/advanced/responsive`.
 
 Select **column calculation** (target width or breakpoints) independently from **layout policy** (moveScale or none) on one page. Change the container width and inspect actual width, active columns, and each widget's x/y/w/h. Available screen space can cap the actual width below the requested value. Changing method/policy or restarting resets the grid and layout cache; changing only width preserves the cache. All three former responsive URLs redirect to this combined page.
+
+Without `responsive`, the controlled `columns` value is authoritative. With `responsive`, GridStack owns the active count, using `columns` as the initial or fallback count.
+
+The animation uses explicit 12- and 6-column buttons to show cache restoration. Use the Playground's container-width control to try automatic responsive changes.
+
+![Responsive columns with per-column layout persistence](../assets/comins-grid-layout-responsive-persistence.gif)
+
+## Window breakpoints with engine options
+
+```tsx
+<DashboardGrid
+  columns={dashboard.columns}
+  widgets={dashboard.widgets}
+  engineOptions={{ cellHeight: 88, margin: 8, dragHandle: ".comins-grid-layout-widget__title" }}
+  responsive={{
+    columnMax: 12,
+    breakpointForWindow: true,
+    breakpoints: [
+      { maxWidth: 720, columns: 1, layout: "list" },
+      { maxWidth: 1200, columns: 6, layout: "moveScale" },
+    ],
+  }}
+  onColumnsChange={dashboard.commands.setColumns}
+  onLayoutCommit={dashboard.commands.applyLayoutSnapshot}
+  renderWidget={renderWidget}
+/>
+```
