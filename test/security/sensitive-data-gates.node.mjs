@@ -72,13 +72,13 @@ test('references the canonical Contract v1.12 without copying common policy', ()
   assert.equal(packageJson.version, '0.3.0');
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
-  assert.match(security, /Latest verified published version: `0\.2\.3`/);
-  assert.match(security, /\| 0\.2\.3 \| Yes \|/);
-  assert.match(security, /\| < 0\.2\.3 \| No \|/);
-  assert.match(changelog, /^## 0\.2\.3$/m);
-  assert.match(changelog, /^## 0\.2\.2$/m);
-  assert.match(changelog, /^## 0\.2\.1$/m);
-  assert.match(changelog, /^## 0\.2\.0$/m);
+  assert.match(security, /Latest verified published version: `0\.3\.0`/);
+  assert.match(security, /\| 0\.3\.0 \| Yes \|/);
+  assert.match(security, /\| < 0\.3\.0 \| No \|/);
+  assert.match(changelog, /^## 0\.2\.3 - 2026-09-22$/m);
+  assert.match(changelog, /^## 0\.2\.2 - 2026-08-31$/m);
+  assert.match(changelog, /^## 0\.2\.1 - 2026-08-29$/m);
+  assert.match(changelog, /^## 0\.2\.0 - 2026-08-28$/m);
   assert.match(changelog, /external widget drop targets/i);
   assert.match(changelog, /typed, non-destructive callback/i);
   assert.match(changelog, /consumers retain deletion ownership through `removeWidget`/i);
@@ -119,7 +119,7 @@ test('pins shared Gitleaks, hooks, scripts, and workflows', () => {
 
   const actionPins = new Map([
     ['actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1'],
-    ['actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1'],
+    ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'],
     ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
     ['actions/download-artifact', '9000827ccba6bdab643e8b6fd33ac0654aef8333'],
   ]);

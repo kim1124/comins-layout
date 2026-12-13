@@ -2,9 +2,10 @@
 
 ## Unreleased
 
+- Re-record the five README GIFs with 0.3.0. Package code and public APIs are unchanged.
 - Prevent stale Playground route-normalization effects from overwriting newer React/Vue navigation during rapid framework switches.
 
-## 0.3.0
+## 0.3.0 - 2026-10-12
 
 - Reset stale resize-hover ownership during controlled column transitions so subsequent widgets retain working resize handles.
 
@@ -35,7 +36,7 @@ Minor release: adds framework-independent Core and Vue 3 CSR support while prese
 - Match all 23 React/Vue examples in control order, icons, layout, interaction results, and bilingual framework-specific guidance; preserve native Vue rendering and local-only operation.
 - Add 23 Vue Playground scenarios, API example framework selection, and matching English/Korean Core/Vue guidance. Existing README GIFs remain React recordings.
 
-## 0.2.3
+## 0.2.3 - 2026-09-22
 
 Patch release: fixes existing behavior and improves examples and documentation without removing public APIs or changing React peer ranges. No consumer migration is required; the previously announced removals remain deferred to `0.3.0`.
 
@@ -59,7 +60,7 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Align React third-party source and license links with its current upstream repository.
 - Keep browser interaction checks tied to widget IDs and compare column-cache geometry independently of DOM order; add a DOM-reordering budget to the existing 100-widget resource gate.
 
-## 0.2.2
+## 0.2.2 - 2026-08-31
 
 - Replaced clickable localhost links with source-checkout route guidance so the published README no longer presents unavailable local URLs as live links.
 - Added deterministic documentation checks for repository files, Markdown anchors, same-repository GitHub targets, and implemented Playground routes, and included the English/Korean guide contracts in docs-only CI.
@@ -73,7 +74,7 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Preserved the normalized pointer grab position when transferring widgets across grids with different column widths, preventing adjacent drops from falling into the next row.
 - Kept the public package API, runtime implementation, dependencies, and package boundary unchanged after the 100-widget Chromium resource baseline remained stable.
 
-## 0.2.1
+## 0.2.1 - 2026-08-29
 
 - Aligned the README, active API docs, and Playground examples with the implemented palette/Grid transfer, React content lazy-rendering, event, handle, responsive, and persistence contracts.
 - Exported the existing `DashboardWidgetActionLabels` type from the package root.
@@ -83,7 +84,7 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Kept `/examples/transfer` as a compatibility redirect to the canonical multi-grid example and removed duplicated internal consumer-example routes after moving affected checks to current routes or test fixtures.
 - Updated package and lockfile metadata to `0.2.1` without changing dependencies.
 
-## 0.2.0
+## 0.2.0 - 2026-08-28
 
 - Reorganized the Playground into Widget, Layout, and Advanced submenus with deterministic numbered examples.
 - Added controlled move, resize, title double-click, and semantic layout mutation event surfaces.
@@ -98,7 +99,14 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Updated development tooling to React Router 8.3.0 and PostCSS 8.5.24.
 - Adopted Comins Contract v1.4 release and sensitive-data guidance.
 
-## 0.1.5
+## 0.1.6 - 2026-08-14
+
+- Added a fail-closed npm service-identity gate before trusted staging and for exact-version release closure.
+- Updated development tooling to React Router 8.3.0 and PostCSS 8.5.24.
+- Adopted Comins Contract v1.4 release and sensitive-data guidance.
+- No runtime or public API changes.
+
+## 0.1.5 - 2026-07-24
 
 - Upgraded the external GridStack engine to the public version 13 API while retaining the package-owned adapter boundary.
 - Added supported `engineOptions`, responsive breakpoint columns, actual-column callbacks, and atomic layout snapshot application.
@@ -107,7 +115,7 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Reused the exact inspected package artifact for the React 18 consumer smoke and trusted npm staging.
 - Clarified GridStack independence, external dependency licenses, raw engine ownership, and controlled React state guidance.
 
-## 0.1.4
+## 0.1.4 - 2026-07-22
 
 - Added an advanced `DashboardGridHandle` escape hatch for controlled GridStack access, refresh, and state commits.
 - Added verified mobile touch drag and resize coverage.
@@ -115,23 +123,23 @@ Patch release: fixes existing behavior and improves examples and documentation w
 - Upgraded immutable GitHub Actions pins to Node.js 24-compatible action releases.
 - Clarified the latest-only support policy for pre-1.0 releases.
 
-## 0.1.3
+## 0.1.3 - 2026-07-22
 
 - Restore widgets whose IDs contain selector-significant characters through a CSS-escaped adapter lookup.
 - Adopt Comins Contract v1.2 sensitive-data hooks, required CI enforcement, and exact package-artifact scanning.
 - Preserve the existing public API and dependency set.
 
-## 0.1.2
+## 0.1.2 - 2026-07-20
 
 - Republished the privacy-safe package after npm maintainer metadata remediation.
 - No runtime or public API changes.
 
-## 0.1.1
+## 0.1.1 - 2026-07-15
 
 - Removed the maintainer's local absolute path from the published README.
 - Updated the publishing documentation after the trusted-publisher bootstrap.
 
-## 0.1.0
+## 0.1.0 - 2026-07-15
 
 - Initial standalone React dashboard grid package.
 - GridStack adapter with create, update, move, resize, maximize, minimize, arrange, reset, and serialization flows.
