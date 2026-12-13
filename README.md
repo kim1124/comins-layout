@@ -11,7 +11,7 @@
 
 `comins-grid-layout` is a dashboard layout module powered by GridStack. Version 0.3.0 supports React, Vue 3 and a framework-independent Core. It combines serializable state with widget CRUD, drag, resize, responsive columns, explicit size controls, persistence, and an advanced escape hatch to the underlying GridStack API.
 
-These guides describe version **0.3.0**, published to npm on 2026-10-12 (UTC); the existing React GIFs were recorded with **0.2.3**. See the [0.3.0 notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#030---2026-10-12) for versioned changes and migration guidance.
+These guides describe version **0.3.0**, published to npm on 2026-10-12 (UTC); the React GIFs were recorded with **0.3.0**. See the [0.3.0 notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#030---2026-10-12) for versioned changes and migration guidance.
 
 ## Feature highlights
 
