@@ -38,6 +38,8 @@ Built-in action buttons are keyboard-operable and use the widget title plus `act
 
 Use `showControls`, `renderWidget`, and `renderWidgetActions` to adapt the shell without bypassing controlled state.
 
+With GridStack 13.3 or later, touch dragging and resizing start after a hold of about 300ms; a quick swipe scrolls the page.
+
 Widget action controls preserve native touch taps instead of forwarding their touch start into the ancestor drag handle. For narrow containers, configure responsive columns that leave room for the title and actions. In content-sizing mode, the shell uses intrinsic height; overriding it with `height: 100%` can prevent content from shrinking the widget.
 
 No Comins design system is required. Consumers can provide keyboard alternatives to pointer/touch placement and resizing through public state helpers or commands.

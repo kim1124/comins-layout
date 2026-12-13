@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Require GridStack 13.3. Touch users now hold a widget for about 300ms before dragging or resizing, so a quick swipe scrolls the page. Consumers of 0.3.0 already resolve GridStack 13.3 through its `^13.2.0` range.
 - Re-record the five README GIFs with 0.3.0. Package code and public APIs are unchanged.
 - Prevent stale Playground route-normalization effects from overwriting newer React/Vue navigation during rapid framework switches.
 

@@ -57,7 +57,7 @@
     "./dist/styles.css"
   ],
   "dependencies": {
-    "gridstack": "^13.2.0"
+    "gridstack": "^13.3.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
