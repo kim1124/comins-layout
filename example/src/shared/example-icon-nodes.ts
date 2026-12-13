@@ -286,13 +286,13 @@ export const exampleIconNodes = {
     [
       "path",
       {
-        "d": "M18 8L22 12L18 16"
+        "d": "m18 8 4 4-4 4"
       }
     ],
     [
       "path",
       {
-        "d": "M2 12H22"
+        "d": "M2 12h20"
       }
     ]
   ]

@@ -440,6 +440,8 @@ test.describe("Advanced Playground", () => {
 
   test("uses only safe public queries and controlled commits on the final page", async ({ page }) => {
     await page.goto("/examples/advanced/public-api");
+    // Queries return null until GridStack has initialized, so wait for its column class.
+    await expect(page.locator(".grid-stack.gs-12")).toBeVisible();
     await page.getByRole("button", { name: "상태 조회" }).click();
     await expect(page.getByLabel("공개 메서드 실행 결과")).toContainText('"columns": 12');
     await expect(page.getByText(/raw CRUD는 React 제어 상태를 우회/)).toBeVisible();

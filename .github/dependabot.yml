@@ -7,10 +7,34 @@ updates:
       day: monday
       time: '09:00'
       timezone: Asia/Seoul
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 8
     groups:
       production-minor-and-patch:
         dependency-type: production
+        update-types:
+          - minor
+          - patch
+      # 한 패키지의 실패가 다른 업데이트를 막지 않도록 검증 범위별로 나눕니다. 앞선 그룹이 우선합니다.
+      test-tooling:
+        dependency-type: development
+        patterns:
+          - '@playwright/test'
+          - 'vitest'
+          - '@vitest/*'
+        update-types:
+          - minor
+          - patch
+      frameworks:
+        dependency-type: development
+        patterns:
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+          - 'react-router'
+          - 'lucide-react'
+          - 'vue'
+          - 'vue-tsc'
         update-types:
           - minor
           - patch
