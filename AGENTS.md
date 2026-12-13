@@ -31,3 +31,4 @@
   `npm run verify:full` only for an actual publication or explicit maintainer request.
 - Write managed-required reports to `reports/YYYY-MM-DD.md`.
 - `npm run check:core` checks source Core/Browser and the DOM-free consumer. `npm run verify` also checks Vue types and built JS/declaration boundaries. `npm run test:consumer` verifies five isolated consumers from one exact tarball; record its hash and versions. Vue resource tests use the existing React budgets without relaxation.
+- After a feature or verification PR merges, run the Contract's post-merge documentation follow-up without a separate request: update affected `README.md`, `docs/user/`, `docs/ko/`, examples, and `CHANGELOG.md`, run the affected documentation checks, and open a documentation PR. Merging and publishing still need maintainer approval.
