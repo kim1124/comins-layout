@@ -11,7 +11,7 @@
 
 `comins-grid-layout` is a dashboard layout module powered by GridStack. Version 0.3.0 supports React, Vue 3 and a framework-independent Core. It combines serializable state with widget CRUD, drag, resize, responsive columns, explicit size controls, persistence, and an advanced escape hatch to the underlying GridStack API.
 
-These guides describe source version **0.3.0**; the React GIFs were recorded with **0.3.0**. The npm badge reports registry availability independently. See the [0.3.0 notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#030) for versioned changes and migration guidance.
+These guides describe version **0.3.0**, published to npm on 2026-10-12 (UTC); the React GIFs were recorded with **0.3.0**. See the [0.3.0 notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#030---2026-10-12) for versioned changes and migration guidance.
 
 ## Feature highlights
 
@@ -25,11 +25,10 @@ The Playground follows the Comins Sortable layout: a shared header/sidebar, exam
 
 ### Vue quick start
 
-Install `comins-grid-layout@0.3.0` and Vue `>=3.5.0 <4.0.0`. For an unpublished candidate, use a local build until registry availability is confirmed. Import both stylesheets once in the browser application.
+Install `comins-grid-layout@0.3.0` and Vue `>=3.5.0 <4.0.0`. Import both stylesheets once in the browser application.
 
 ```bash
-# Replace the tarball path with your locally built candidate.
-npm install ./comins-grid-layout-candidate.tgz vue@^3.5
+npm install comins-grid-layout@0.3.0 vue@^3.5
 ```
 
 ```vue
