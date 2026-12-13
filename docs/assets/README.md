@@ -1,6 +1,6 @@
 # README animations
 
-These five GIFs are first-party screen recordings of the local React examples in source version **0.2.3**, regenerated on **2026-09-22**. They demonstrate actual package interactions with synthetic example data; no external stock images or user data are included. The version badge reads package metadata and does not certify publication of this checkout.
+These five GIFs are first-party screen recordings of the local React examples in source version **0.3.0**, regenerated on **2026-12-13**. They demonstrate actual package interactions with synthetic example data; no external stock images or user data are included. The version badge reads package metadata and does not certify publication of this checkout.
 
 | Asset | Local capture route | Recorded behavior |
 | --- | --- | --- |
@@ -24,15 +24,15 @@ These are compact feature fixtures, not full Playground screen recordings:
 
 ## Latest generated files
 
-All five outputs are **960×720** and loop indefinitely. Recorded values from the 2026-09-22 generation:
+All five outputs are **960×720** and loop indefinitely. Recorded values from the 2026-12-13 generation:
 
 | Scene | Frames | Duration | Bytes |
 | --- | ---: | ---: | ---: |
-| Transfer | 46 | 3.68 s | 135489 |
-| External drop | 34 | 2.72 s | 91150 |
-| Responsive persistence | 36 | 2.88 s | 57585 |
-| Lazy rendering | 32 | 2.56 s | 164266 |
-| Content sizing | 54 | 4.32 s | 44998 |
+| Transfer | 46 | 3.68 s | 135545 |
+| External drop | 34 | 2.72 s | 91108 |
+| Responsive persistence | 36 | 2.88 s | 57480 |
+| Lazy rendering | 32 | 2.56 s | 164514 |
+| Content sizing | 54 | 4.32 s | 44971 |
 
 The examples and recordings use the repository's [MIT license](../../LICENSE). Rendering uses the separately installed dependencies documented in [Third-Party Notices](../../THIRD_PARTY_NOTICES.md) and the unchanged local Spoqa Han Sans Neo font, whose [license text](../../example/public/fonts/spoqa/LICENSE.SpoqaHanSans.txt) remains with the font files. No new third-party assets or dependencies were added for these recordings.
 

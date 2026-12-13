@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Re-record the five README GIFs with 0.3.0. Package code and public APIs are unchanged.
 - Prevent stale Playground route-normalization effects from overwriting newer React/Vue navigation during rapid framework switches.
 
 ## 0.3.0
