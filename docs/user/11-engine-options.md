@@ -55,3 +55,18 @@ Examples for cell height, float, RTL, size to content, and title drag handles ar
 The Size To Content example adds and removes activity items to demonstrate height growth and shrinkage. Its 1px row unit fits the actual content height, and the painted card and resize handle follow that height. Manual resizing is independent, and remeasurement reapplies content-based sizing while enabled.
 
 This example uses cellHeight=1px to fit the actual content height, including headers, spacing and wrapped text, to the nearest enclosing pixel. Adding or removing an item changes height by its actual element height; saved h values also use 1px units. One item does not mean one grid row.
+
+## Updating engine options
+
+| Update behavior | Options | Contract |
+| --- | --- | --- |
+| Runtime synchronization | `cellHeight`, `margin`, `float`, `animate`, `staticGrid`, `minRow`, `maxRow`, `dragHandle`, `resizeHandles`, `alwaysShowResizeHandle` | Synchronized through the package adapter |
+| Safe reinitialization | `rtl`, `sizeToContent` | Recreates the package-owned adapter while preserving controlled state |
+| Initialization-only | `nonce` | Remount the grid to change it; never persist it with layout state |
+| Deprecated in `0.2.1` | `lazyLoad` | Native GridStack content lazy loading does not defer React-owned content; use `lazyRenderWidget` |
+
+Invalid configuration errors omit the rejected value. See [Responsive Layouts](./06-responsive-layouts.md) for width-based columns and [Widget Interactions and Actions](./03-widget-interactions-and-actions.md) for explicit sizing and title double-click behavior.
+
+The React/Vue Size To Content example at `/examples/advanced/size-to-content` sets `engineOptions={{ sizeToContent: true, cellHeight: 1 }}`. The saved `h`, `minH`, and `maxH` use 1px units. Widget identity and mounted content stay stable through height changes.
+
+![Widget content height growing and shrinking with synchronized React state](../assets/comins-grid-layout-content-sizing.gif)

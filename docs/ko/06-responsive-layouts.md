@@ -33,3 +33,32 @@
 Playground: `/examples/advanced/responsive`.
 
 한 화면에서 **컬럼 결정 방식**(목표 너비 또는 breakpoint)과 **배치 정책**(moveScale 또는 none)을 독립적으로 선택합니다. 컨테이너 너비를 바꾸며 실제 너비, 현재 컬럼 수, 위젯별 x/y/w/h를 확인합니다. 화면이 좁으면 실제 너비는 입력값보다 작을 수 있습니다. 방식·정책 변경 또는 다시 실험은 Grid와 배치 캐시를 초기화하며, 너비만 바꾸면 기존 컬럼 캐시를 유지합니다. 기존 세 반응형 주소는 이 통합 페이지로 연결됩니다.
+
+`responsive`가 없으면 제어 상태의 `columns`를 사용합니다. `responsive`가 있으면 GridStack이 활성 컬럼 수를 정하고, `columns`는 초기값 또는 대체값으로 사용합니다.
+
+GIF는 12컬럼·6컬럼 버튼으로 캐시 복원을 보여 줍니다. 자동 반응형 전환은 Playground의 컨테이너 너비 컨트롤에서 확인할 수 있습니다.
+
+![반응형 컬럼과 컬럼별 레이아웃 복원 예제](../assets/comins-grid-layout-responsive-persistence.gif)
+
+## 엔진 옵션과 창 너비 breakpoint
+
+다음 예제는 창 너비가 720px 이하일 때 1컬럼, 1200px 이하의 다음 구간에서 6컬럼을 사용합니다.
+
+```tsx
+<DashboardGrid
+  columns={dashboard.columns}
+  widgets={dashboard.widgets}
+  engineOptions={{ cellHeight: 88, margin: 8, dragHandle: ".comins-grid-layout-widget__title" }}
+  responsive={{
+    columnMax: 12,
+    breakpointForWindow: true,
+    breakpoints: [
+      { maxWidth: 720, columns: 1, layout: "list" },
+      { maxWidth: 1200, columns: 6, layout: "moveScale" },
+    ],
+  }}
+  onColumnsChange={dashboard.commands.setColumns}
+  onLayoutCommit={dashboard.commands.applyLayoutSnapshot}
+  renderWidget={renderWidget}
+/>
+```

@@ -24,3 +24,7 @@ target ID는 비어 있지 않고 서로 달라야 합니다. selector는 dashbo
 잘못된 설정은 `DashboardGridConfigurationError`를 발생시킵니다. Grid 간 transfer는 [팔레트와 그리드 전송](./08-palette-and-grid-transfer.md)을 사용합니다.
 
 플레이그라운드: `/examples/advanced/external-drop-trash`. 전체 너비의 삭제 영역으로 위젯을 드래그한 뒤 제어 상태에서 제거되는지 확인합니다. **초기화**는 실행 예제 제목 오른쪽에 있습니다. 삭제 영역 크기와 버튼 배치는 예제 UI이며 패키지가 강제하는 규칙은 아닙니다.
+
+선택자는 드롭 순간에 조회하므로 그리드 초기화 이후에 대상을 마운트할 수 있습니다. 대상이 겹치면 설정 순서상 첫 대상이 선택됩니다. 패키지는 이 드롭을 `onWidgetExternalDrop`으로 전달하며 DOM `CustomEvent`는 발행하지 않습니다. GridStack `removable`은 제어 엔진 옵션 범위 밖입니다.
+
+![소비자 상태에서 위젯을 제거하는 외부 HTML 드롭 예제](../assets/comins-grid-layout-external-drop.gif)

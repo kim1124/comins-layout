@@ -94,4 +94,4 @@ checkout에서 `npm run dev`를 실행한다. 공통 Playground의 `/examples/wi
 
 코드 보기는 현재 실행한 TSX/SFC와 보조 파일을 표시한다. 공개 패키지 import로 바꿔 표시한 다중 파일 Vite 예제이며 한 파일만으로 실행된다고 보장하지 않는다. `/api`에서도 React/Vue 선택에 따라 상세 콜백·emit·slot 표기와 실제 코드·실행 예제가 함께 바뀐다. `onLayoutMutation`은 Vue에서도 Composable 옵션 콜백으로 유지한다. Vue 전용 React 호환 alias를 표시하지 않는다.
 
-기존 `/vue.html?example=widget/basic&locale=ko` 링크는 공통 Vue 화면으로 연결한다. `embed=1`은 API 문서 안의 독립 Vue root를 위한 내부 진입점이다. 미등록 ID는 거부한다. `npm run build:examples`로 HTML 두 개를 빌드하고 `npm run preview:examples`로 production 결과를 확인한다. 기존 README GIF는 React 촬영본이며 Vue 검증 증거가 아니다.
+기존 `/vue.html?example=widget/basic&locale=ko` 링크는 공통 Vue 화면으로 연결한다. `embed=1`은 API 문서 안의 독립 Vue root를 위한 내부 진입점이다. 미등록 ID는 거부한다. `npm run build:examples`로 HTML 두 개를 빌드하고 `npm run preview:examples`로 production 결과를 확인한다. 기존 README와 기능별 가이드의 GIF는 React 촬영본이며 Vue 검증 증거가 아니다.

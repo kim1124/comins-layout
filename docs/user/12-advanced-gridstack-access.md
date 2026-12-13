@@ -4,18 +4,33 @@ Use a `DashboardGridHandle` ref for queries and engine operations that the contr
 
 ```tsx
 import { useRef } from "react";
-import { DashboardGrid, type DashboardGridHandle } from "comins-grid-layout";
+import {
+  DashboardGrid,
+  useDashboardGrid,
+  type DashboardGridHandle,
+} from "comins-grid-layout";
 
-export function AdvancedDashboard() {
+export function AdvancedGrid() {
   const gridRef = useRef<DashboardGridHandle>(null);
+  const dashboard = useDashboardGrid({
+    initialWidgets: [
+      { id: "metric", title: "Metric", layout: { id: "metric", x: 0, y: 0, w: 3, h: 2 } },
+    ],
+  });
 
-  const compactAndCommit = () => {
-    gridRef.current?.compact("compact", true);
-  };
+  const inspect = () => ({
+    columns: gridRef.current?.getColumnCount(),
+    rows: gridRef.current?.getRowCount(),
+    float: gridRef.current?.getFloat(),
+    areaEmpty: gridRef.current?.isAreaEmpty({ x: 3, y: 0, w: 2, h: 2 }),
+    fits: gridRef.current?.willItFit({ x: 0, y: 4, w: 3, h: 2 }),
+  });
 
   return (
     <>
-      <button type="button" onClick={compactAndCommit}>Compact</button>
+      <button type="button" onClick={() => console.log(inspect())}>Inspect</button>
+      <button type="button" onClick={() => gridRef.current?.compact("compact", true)}>Compact</button>
+      <button type="button" onClick={() => gridRef.current?.refresh()}>Refresh</button>
       <DashboardGrid
         ref={gridRef}
         widgets={dashboard.widgets}
@@ -42,3 +57,21 @@ export function AdvancedDashboard() {
 Do not call raw add/remove methods for React widgets, call `destroy()`, or remove listeners from the borrowed instance. `DashboardGrid` owns engine and DOM lifecycle. Prefer `addWidget`, `removeWidget`, and other controlled commands.
 
 Playground: `/examples/advanced/public-api` and API reference `/api`.
+
+## Handle return types
+
+| Handle method | Return type | Purpose |
+| --- | --- | --- |
+| `getGridStack` | `GridStack \| null` | Borrow the live engine instance while the grid is mounted |
+| `getColumnCount` | `number \| null` | Read the engine's active column count |
+| `getRowCount` | `number \| null` | Read the current engine row count |
+| `getFloat` | `boolean \| null` | Read the active float mode |
+| `isAreaEmpty` | `boolean \| null` | Query whether a layout rectangle is empty without mutating the grid |
+| `willItFit` | `boolean \| null` | Query whether a layout rectangle fits the current constraints |
+| `refresh` | `void` | Remeasure content and dynamic handles; commit resulting geometry after active interaction finishes |
+| `compact` | `DashboardLayoutSnapshot \| null` | Run GridStack `compact()` explicitly, commit once, and return the snapshot |
+| `commitLayout` | `DashboardLayoutSnapshot \| null` | Commit direct engine geometry changes to the controlled callback contract |
+
+GridStack methods that emit a `change` event automatically reach the controlled commit path. `compact()` commits once and also returns the snapshot for inspection. Keep consumer-owned batches scoped to a single completed operation. Operations such as raw GridStack add/remove/destroy and `load` bypass the controlled React state path.
+
+See [Events and Content Resize](./10-events-and-content-resize.md) for commit callback order.

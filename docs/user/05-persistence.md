@@ -30,3 +30,33 @@ Storage, schema migration, encryption, authentication, and server synchronizatio
 Playground: `/examples/layout/persistence`. Its Save button keeps a snapshot only in page-local memory; leaving or reloading the page discards it. Applications must implement durable storage, as in the example above.
 
 Keep `onLayoutCommit={dashboard.commands.applyLayoutSnapshot}` connected before saving. The adapter commits final packing and content-sizing corrections to React, so the saved state matches the visible layout after removal, arrange, or Float changes. If a consumer opens an engine batch, controlled synchronization waits until that batch closes.
+
+## Per-column cache and legacy input
+
+`DashboardColumnLayoutSnapshot` stores one column count's widget geometry and its maximize/minimize `previousLayouts`. `DashboardLayoutsByColumn` is the partial `1..12` map of those snapshots. `DashboardStateSnapshot<TData>` always writes `layoutsByColumn: DashboardLayoutsByColumn`; `DashboardStateSnapshotInput<TData>` accepts the same optional `layoutsByColumn` member so legacy input remains valid.
+
+Column changes retain each visited column's geometry. CRUD removes or adds the same widget identity across cached layouts, layout-only commands update only the active cache entry, and maximize/minimize/restore preserve the active cache's restore geometry.
+
+`serializeLayout()` is the active columns' layout-only snapshot. `serializeState()` is the complete state snapshot.
+
+```ts
+dashboard.commands.setColumns(12);
+// Arrange the 12-column dashboard, then keep its geometry while switching.
+dashboard.commands.setColumns(6);
+// Arrange the 6-column dashboard.
+dashboard.commands.setColumns(12); // Restores the cached 12-column geometry.
+
+const stored = dashboard.commands.serializeState(); // Includes the 12 -> 6 -> 12 cache.
+dashboard.commands.restoreLayout(stored);
+```
+
+Legacy snapshots can omit `layoutsByColumn` (and the older `previousLayouts`) and still restore the active state:
+
+```ts
+const legacySnapshot = {
+  columns: 6,
+  widgets: [{ id: "sales", layout: { id: "sales", x: 0, y: 0, w: 3, h: 2 } }],
+};
+
+dashboard.commands.restoreLayout(legacySnapshot);
+```

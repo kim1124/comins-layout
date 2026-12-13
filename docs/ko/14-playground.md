@@ -37,7 +37,7 @@ API reference는 기능 설명 → 직접 실행 → 최소 적용 코드 → �
 
 `/readme-demo`는 README GIF 재생성을 위한 내부 deterministic fixture이며 소비자 예제 또는 지원 package route가 아닙니다.
 
-README GIF 5개는 전체 플레이그라운드 UI가 아닌 기능별 축약 화면입니다. 실제 촬영 장면과 기준 날짜는 [촬영 안내](../assets/README.md)에서 확인합니다. 현재 가이드는 `0.3.0` 기준입니다.
+README와 기능별 가이드에는 React의 기능별 축약 화면을 촬영한 GIF 5개가 있습니다. [촬영 안내](../assets/README.md)에서 촬영 장면, 기준 리비전, 재생성 절차를 확인할 수 있습니다. README의 절대 이미지 URL은 GitHub에 공개된 파일을 표시합니다. 가이드와 GIF는 2026-10-12(UTC)에 npm에 공개된 `0.3.0` 기준입니다.
 
 가이드와 예제의 내용이 다르면 현재 export된 TypeScript declaration과 focused test를 구현 계약으로 확인한 뒤 문서 오류를 이슈로 보고합니다.
 
@@ -54,3 +54,18 @@ Playground는 `npm run dev`로 로컬에서 개발자가 직접 실행한다. 90
 React와 Vue 3 탭은 23개 예제의 제어 순서·아이콘·실행 배치·결과 표시를 공유하며, 실제 렌더러와 API 연결만 다르다. 실행 영역 아래의 **기능 설명 · 동작 및 API**를 펼치면 해당 예제의 동작·제약·이벤트 또는 메서드 설명을 확인할 수 있다. Vue 탭에서는 컴포넌트 emit과 slot 명칭을 표시하고 `onLayoutMutation`은 Composable 옵션 콜백으로 유지한다.
 
 동적 위젯 크기의 W 상한은 현재 컬럼 수(초기 12)이며 H는 1~6입니다. Basic은 탭 아래 22px 여백을 두며, 조작 가능한 타이틀은 손모양 커서를 표시합니다. 이동·리사이즈가 모두 불가능하거나 정적 모드이면 기본 커서를 사용합니다.
+
+`/docs/core-and-vue`도 같은 로컬 서버에서 열 수 있습니다. 기존 Static Grid 주소는 잠금 비교 화면으로 리디렉션됩니다.
+
+## 개발과 검증
+
+```bash
+npm run test:run           # Vitest 테스트
+npm run typecheck          # 공개·내부 TypeScript 계약
+npm run build              # 배포용 번들과 타입 선언
+npm run test:e2e           # Playwright 브라우저 테스트
+npm run verify             # 패키지 기본 검증
+npm run docs:readme-gif    # 기능 GIF 5개를 원자적으로 재생성
+```
+
+기본 검증은 민감정보, 라이선스, Core 경계, lint, Vue 타입, Vitest, 배포용 빌드 및 프레임워크 경계를 확인합니다. `npm run verify:full`은 데스크톱 Chromium, 대표 Firefox·Chromium 터치 시나리오, 격리된 Chromium 100위젯 리소스 검증을 추가합니다. 전체 검증은 배포 또는 메인테이너가 명시적으로 요청한 경우에 실행합니다.

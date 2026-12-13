@@ -33,3 +33,9 @@ Local container에서 `--comins-grid-layout-accent`, `--comins-grid-layout-borde
 `widgets`와 직렬화되는 `data`는 application 소유이므로 권한과 민감정보를 렌더링·저장 전에 검증해야 합니다.
 
 위젯 동작 버튼은 touch 시작을 조상 드래그 핸들로 전달하지 않아 기본 탭 클릭을 유지합니다. 좁은 컨테이너에서는 제목과 버튼 공간을 확보하도록 반응형 컬럼을 설정합니다. 콘텐츠 크기 맞춤 모드의 shell은 실제 콘텐츠 높이를 사용하므로 `height: 100%`로 덮어쓰면 위젯 높이 축소가 막힐 수 있습니다.
+
+Comins 디자인 시스템 없이 사용할 수 있습니다. 위젯 이동·리사이즈의 키보드 대체 조작은 공개 상태 helper나 명령으로 구현할 수 있습니다.
+
+패키지는 타입 선언과 선언 맵을 포함하며 TypeScript 6에서 이를 검증합니다. Firefox 대표 시나리오는 `@firefox-parity`, 모바일 터치 대표 시나리오는 Pixel 7 Chromium 프로필의 `@mobile-touch`로 실행합니다. Chrome 자동화에는 Playwright Chromium을 사용합니다. Chromium 엔진 호환 범위에 Edge 계열 엔진이 포함되며, Edge 제품 자체는 직접 인증하지 않습니다. `1.0.0` 이전에는 최신 공개 버전에만 보안 수정을 적용합니다.
+
+런타임 요청, 원격 리소스 로딩, 텔레메트리와 오류 보고는 애플리케이션에서 처리합니다.

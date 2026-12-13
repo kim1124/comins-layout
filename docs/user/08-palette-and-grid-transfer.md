@@ -74,3 +74,109 @@ Playground: `/examples/advanced/multi-grid/horizontal`. Use the in-page orientat
 The React/Vue examples provide an `A → B transfer allowed/blocked` toggle to compare acceptance using the same widget. Blocking prevents A → B moves and copies through both dragging and buttons, preserving both lists. B → A and palette additions remain allowed. Dragging uses `acceptExternalWidgets`; buttons check the same condition before invoking the helper. New palette widgets use 6×2 cells, filling the six-column Grid A or half of the twelve-column Grid B.
 
 Controlled deletion through an external DOM drop target is demonstrated separately at `/examples/advanced/external-drop-trash`.
+
+## Transfer and external release
+
+| Direction | Public surface | State responsibility |
+| --- | --- | --- |
+| Grid widget → ordinary HTML | `externalDropTargets`, `onWidgetExternalDrop` | The callback reports the release; the consumer decides whether to mutate state |
+| Palette/Grid source → controlled grid | `useDashboardDragIn`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `onWidgetDropRequest` | The adapter rolls temporary GridStack DOM back first; the consumer applies the returned request to controlled state |
+
+Palette candidates always use `copy`. A rejecting predicate leaves both states unchanged. Transfer is fail-closed: setting `acceptExternalWidgets` without handling `onWidgetDropRequest` leaves controlled state unchanged after the adapter removes the temporary target node. For non-drag alternatives, invoke the same pure insertion or transfer helper from a button. `/examples/transfer` remains a `0.2.x` compatibility redirect.
+
+## Combined palette and grid example
+
+```tsx
+import {
+  DashboardGrid,
+  insertDashboardWidgetAtLayout,
+  serializeDashboardState,
+  transferDashboardWidget,
+  useDashboardDragIn,
+  useDashboardGrid,
+  type DashboardWidget,
+  type DashboardWidgetDropRequest,
+} from "comins-grid-layout";
+
+type Data = { kind: "metric" | "restricted" };
+
+const sourceWidget: DashboardWidget<Data> = {
+  id: "source-metric",
+  title: "Metric",
+  layout: { id: "source-metric", x: 0, y: 0, w: 2, h: 2 },
+  data: { kind: "metric" },
+};
+
+export function TransferDashboard() {
+  const source = useDashboardGrid<Data>({ initialColumns: 6, initialWidgets: [sourceWidget] });
+  const target = useDashboardGrid<Data>({ initialColumns: 12 });
+  const paletteRef = useDashboardDragIn<Data>({
+    sourceId: "metric-palette",
+    previewLayout: { w: 2, h: 2 },
+    createWidget: () => {
+      const id = crypto.randomUUID();
+      return {
+        id,
+        title: "New metric",
+        layout: { id, x: 0, y: 0, w: 2, h: 2 },
+        data: { kind: "metric" },
+      };
+    },
+  });
+
+  const applyDrop = (request: DashboardWidgetDropRequest<Data>) => {
+    if (request.source.kind === "palette") {
+      const inserted = insertDashboardWidgetAtLayout(
+        target.state,
+        request.widget,
+        request.targetLayout,
+        request.targetSnapshot,
+      );
+      if (inserted.accepted) {
+        target.commands.restoreLayout(serializeDashboardState(inserted.state));
+      }
+      return;
+    }
+
+    const transferred = transferDashboardWidget({
+      source: source.state,
+      target: target.state,
+      widgetId: request.source.widgetId,
+      targetLayout: request.targetLayout,
+      targetSnapshot: request.targetSnapshot,
+      mode: request.mode,
+    });
+    if (transferred.accepted) {
+      source.commands.restoreLayout(serializeDashboardState(transferred.source));
+      target.commands.restoreLayout(serializeDashboardState(transferred.target));
+    }
+  };
+
+  return (
+    <>
+      <button ref={paletteRef} type="button">Drag metric</button>
+      <DashboardGrid
+        gridId="source-grid"
+        gridTransferMode="move"
+        columns={source.columns}
+        widgets={source.widgets}
+        onLayoutCommit={source.commands.applyLayoutSnapshot}
+        renderWidget={(widget) => widget.title}
+      />
+      <DashboardGrid
+        gridId="target-grid"
+        acceptExternalWidgets={(candidate) => candidate.widget.data?.kind !== "restricted"}
+        columns={target.columns}
+        widgets={target.widgets}
+        onLayoutCommit={target.commands.applyLayoutSnapshot}
+        onWidgetDropRequest={applyDrop}
+        renderWidget={(widget) => widget.title}
+      />
+    </>
+  );
+}
+```
+
+The animation shows palette insertion and grid movement. Select **Copy** in the Playground to compare the copy preview.
+
+![Palette and grid transfer between controlled dashboards](../assets/comins-grid-layout-transfer.gif)

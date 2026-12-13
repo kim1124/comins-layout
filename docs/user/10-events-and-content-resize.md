@@ -31,3 +31,5 @@ Hook-level `onLayoutMutation` observes command-driven state changes after React 
 Playground: `/examples/layout/events` and `/examples/widget/events`.
 
 A controlled update may also emit a changed layout after the engine corrects packing, column bounds, or content height. These corrections use the same commit callbacks and suppress duplicates. `refreshKey` or `refresh()` remeasures eligible content; while a drag or resize is active, the refreshed layout commit waits until interaction completion.
+
+A committed move or resize invokes `onWidgetLayoutChange`, then `onLayoutCommit`, then its deprecated stop alias, and finally `onAfterMove` or `onAfterResize`. To persist widgets individually, handle `onWidgetLayoutChange`; to apply columns and every committed geometry in one reducer action, handle `onLayoutCommit` with `applyLayoutSnapshot`.
