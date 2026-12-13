@@ -37,7 +37,7 @@ API reference는 기능 설명 → 직접 실행 → 최소 적용 코드 → �
 
 `/readme-demo`는 README GIF 재생성을 위한 내부 deterministic fixture이며 소비자 예제 또는 지원 package route가 아닙니다.
 
-README GIF 5개는 전체 플레이그라운드 UI가 아닌 기능별 축약 화면입니다. 실제 촬영 장면과 기준 날짜는 [촬영 안내](../assets/README.md)에서 확인합니다. 현재 가이드는 소스 버전 `0.3.0` 기준이며, npm 공개 여부는 레지스트리에서 별도로 확인합니다.
+README GIF 5개는 전체 플레이그라운드 UI가 아닌 기능별 축약 화면입니다. 실제 촬영 장면과 기준 날짜는 [촬영 안내](../assets/README.md)에서 확인합니다. 현재 가이드는 `0.3.0` 기준입니다.
 
 가이드와 예제의 내용이 다르면 현재 export된 TypeScript declaration과 focused test를 구현 계약으로 확인한 뒤 문서 오류를 이슈로 보고합니다.
 
@@ -47,7 +47,7 @@ Mobile Touch 예제는 640px 이하 컨테이너에서 3컬럼을 사용해 초�
 
 Sortable Playground와 동일한 상단 헤더·사이드바, 예제 제목·API 태그, 밑줄형 프레임워크 탭, 우측 정렬 제어 영역, 실행 화면·소스 카드 구조를 사용한다. React/Vue 전환 시에도 패널 간격과 정렬은 유지하며, 위젯별 조작은 Grid Layout 기능에 맞춰 제공한다.
 
-`/examples/widget/basic/react` 또는 `/examples/widget/basic/vue`에서 동일한 셸을 사용한다. 왼쪽에서 기능 예제를 선택하고 React/Vue 탭으로 실행 프레임워크를 바꾼다. 초기 배치·컬럼·셀 높이·주요 옵션은 동일하다. 전환하면 해당 예제를 초기화하며 언어 변경은 현재 상태를 유지한다. 코드 보기는 실제 TSX/SFC와 보조 파일을 제공하고 관련 API 표기는 콜백·emit·slot에 맞춰 바뀐다. 기존 React 주소는 계속 사용할 수 있다. npm 0.2.3은 Vue를 포함하지 않는다.
+`/examples/widget/basic/react` 또는 `/examples/widget/basic/vue`에서 동일한 셸을 사용한다. 왼쪽에서 기능 예제를 선택하고 React/Vue 탭으로 실행 프레임워크를 바꾼다. 초기 배치·컬럼·셀 높이·주요 옵션은 동일하다. 전환하면 해당 예제를 초기화하며 언어 변경은 현재 상태를 유지한다. 코드 보기는 실제 TSX/SFC와 보조 파일을 제공하고 관련 API 표기는 콜백·emit·slot에 맞춰 바뀐다. 기존 React 주소는 계속 사용할 수 있다. Vue는 0.3.0부터 제공하며 npm 0.2.3은 포함하지 않는다.
 
 Playground는 `npm run dev`로 로컬에서 개발자가 직접 실행한다. 900px 이하에서는 예제 선택 메뉴를 사용하며 페이지를 스크롤해 실행 영역에 접근한다. 좁은 위젯의 제목과 버튼은 헤더 안에서 줄바꿈한다.
 

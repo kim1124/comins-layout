@@ -1,6 +1,6 @@
 # Core와 Vue 3 (0.3.0)
 
-이 문서는 0.3.0 소스 기준이다. npm 공개 여부는 레지스트리에서 별도로 확인한다. 기존 루트 React import는 유지한다. `/react`는 명시적인 React 진입점, `/vue`는 Vue `>=3.5.0 <4.0.0`, `/core`는 프레임워크 독립 상태 함수와 타입을 제공한다. Vanilla·Svelte 렌더러는 제공하지 않는다.
+이 문서는 0.3.0 기준이다. 기존 루트 React import는 유지한다. `/react`는 명시적인 React 진입점, `/vue`는 Vue `>=3.5.0 <4.0.0`, `/core`는 프레임워크 독립 상태 함수와 타입을 제공한다. Vanilla·Svelte 렌더러는 제공하지 않는다.
 
 ## 소유권과 진입점
 
@@ -22,7 +22,13 @@ const snapshot = serializeDashboardState(state);
 
 ## Vue 설치와 최소 controlled Grid
 
-이 버전이 공개된 후 `comins-grid-layout`과 `vue@^3.5`를 설치한다. 공개 전에는 로컬 빌드 산출물을 사용한다. 이 소스 문서만으로 npm 공개 여부를 판단하지 않는다. 브라우저 진입점에서 두 CSS를 한 번씩 가져온다.
+패키지와 Vue를 설치한다.
+
+```bash
+npm install comins-grid-layout@0.3.0 vue@^3.5
+```
+
+브라우저 진입점에서 두 CSS를 한 번씩 가져온다.
 
 ```ts
 import 'gridstack/dist/gridstack.min.css';
