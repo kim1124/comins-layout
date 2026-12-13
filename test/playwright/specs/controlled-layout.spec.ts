@@ -114,8 +114,12 @@ test("fits content height on enable and on content growth and shrink", { tag: "@
   // Leave room below the content demo for a 192px resize gesture.
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto("/examples/advanced/size-to-content");
-  await page.getByRole("button", { name: "Size To Content 켜짐", exact: true }).click();
   const widget = page.getByTestId("dashboard-widget-activity");
+  // The example starts at h=192 until the first content fit is committed.
+  // Reading the height earlier would record that placeholder as the baseline.
+  await expect(widget).not.toHaveAttribute("data-layout-h", "192");
+  await expectSynchronized(page);
+  await page.getByRole("button", { name: "Size To Content 켜짐", exact: true }).click();
   const initialPixels = Number(await widget.getAttribute("data-layout-h"));
   await resize(page, widget, 192);
   await expect.poll(async () => Number(await widget.getAttribute("data-layout-h"))).toBeGreaterThan(initialPixels + 150);
