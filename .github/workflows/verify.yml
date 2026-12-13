@@ -37,7 +37,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == 'pull_request' ]]; then
-            base_sha="$PR_BASE_SHA"
+            # The base branch may advance after the PR opens; review only what the PR adds.
+            base_sha=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")
             head_sha="$PR_HEAD_SHA"
           else
             base_sha="$PUSH_BASE_SHA"
@@ -74,7 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == 'pull_request' ]]; then
-            base_sha="$PR_BASE_SHA"
+            # The base branch may advance after the PR opens; review only what the PR adds.
+            base_sha=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")
             head_sha="$PR_HEAD_SHA"
           else
             base_sha="$PUSH_BASE_SHA"
