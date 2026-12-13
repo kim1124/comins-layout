@@ -8,6 +8,11 @@ updates:
       time: '09:00'
       timezone: Asia/Seoul
     open-pull-requests-limit: 8
+    ignore:
+      # 메이저 버전은 공개 API 변경을 동반하므로 이전 작업으로 따로 진행합니다.
+      - dependency-name: gridstack
+        update-types:
+          - version-update:semver-major
     groups:
       production-minor-and-patch:
         dependency-type: production
