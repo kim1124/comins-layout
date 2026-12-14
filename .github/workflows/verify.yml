@@ -45,7 +45,8 @@ jobs:
             head_sha="$PUSH_HEAD_SHA"
           fi
 
-          git diff --name-only "$base_sha" "$head_sha" | node scripts/classify-change-scope.mjs >> "$GITHUB_OUTPUT"
+          # List both sides of a rename.
+          git diff --no-renames --name-only "$base_sha" "$head_sha" | node scripts/classify-change-scope.mjs >> "$GITHUB_OUTPUT"
 
   security:
     name: Sensitive data
