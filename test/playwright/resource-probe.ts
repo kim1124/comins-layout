@@ -69,15 +69,17 @@ async function waitForPageToSettle(page: Page, idleMs = 100) {
   }, idleMs);
 }
 
-// React's development build stores an Error stack on elements it creates, up to
-// a per-second limit. How many one retained render keeps therefore depends on
-// timing and moves this heap by up to 3MB (18%) without any package allocation.
-// V8 skips the capture when stackTraceLimit is not a plain number.
-function disableErrorStackCapture() {
-  Object.defineProperty(Error, "stackTraceLimit", {
-    configurable: true,
-    get: () => undefined,
-    set: () => undefined,
+// React's development build creates an Error for every element to keep its owner
+// stack, up to a per-second limit. The inspector attached by Playwright stores
+// each stack, so the number kept by one retained render depends on timing and
+// moves this heap by up to 3MB without any package allocation. Share one Error
+// for these calls only; retained elements, fibers and DOM are still measured.
+function shareReactOwnerStacks() {
+  const ownerStackMessage = "react-stack-top-frame";
+  const sharedOwnerStack = new Error(ownerStackMessage);
+  window.Error = new Proxy(Error, {
+    apply: (target, receiver, args: [string?]) =>
+      args[0] === ownerStackMessage ? sharedOwnerStack : Reflect.apply(target, receiver, args),
   });
 }
 
@@ -204,7 +206,7 @@ async function resizeWidget(page: Page, widget: Locator, deltaX: number, deltaY:
 }
 
 export async function verifyDashboardResourceStability(page: Page, testInfo: TestInfo, framework: "react" | "vue") {
-  await page.addInitScript(disableErrorStackCapture);
+  if (framework === "react") await page.addInitScript(shareReactOwnerStacks);
   test.setTimeout(120_000);
 
   const diagnostics = collectBrowserDiagnostics(page);

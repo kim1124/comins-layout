@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { GridItemHTMLElement } from "gridstack";
+import type { GridHTMLElement, GridItemHTMLElement } from "gridstack";
 
 async function readGeometry(page: Page) {
   return page.locator(".comins-grid-layout > .grid-stack-item").evaluateAll((items) => items.map((item) => {
@@ -15,6 +15,23 @@ async function readGeometry(page: Page) {
 async function expectSynchronized(page: Page) {
   await expect.poll(async () => (await readGeometry(page)).filter(({ state, engine }) =>
     JSON.stringify(state) !== JSON.stringify(engine))).toEqual([]);
+}
+
+async function expectContentSizing(widget: Locator, enabled: boolean) {
+  await expect.poll(() => widget.evaluate((item) => {
+    const root = item.parentElement as GridHTMLElement;
+    const node = (item as GridItemHTMLElement).gridstackNode;
+    const area = item.querySelector<HTMLElement>(".grid-stack-item-content");
+    if (!root.gridstack || !node || !area?.firstElementChild || !item.querySelector(".ui-resizable-se")) return null;
+    const cell = parseFloat(getComputedStyle(root).getPropertyValue("--gs-cell-height"));
+    const content = area.firstElementChild.getBoundingClientRect().height + item.clientHeight - area.clientHeight;
+    const height = Number(item.getAttribute("data-layout-h"));
+    return {
+      enabled: Boolean(root.gridstack.opts.sizeToContent),
+      synchronized: node.h === height,
+      fitted: height === Math.ceil(content / cell),
+    };
+  })).toEqual({ enabled, synchronized: true, fitted: true });
 }
 
 async function removeGaps(page: Page) {
@@ -114,8 +131,13 @@ test("fits content height on enable and on content growth and shrink", { tag: "@
   // Leave room below the content demo for a 192px resize gesture.
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto("/examples/advanced/size-to-content");
-  await page.getByRole("button", { name: "Size To Content 켜짐", exact: true }).click();
   const widget = page.getByTestId("dashboard-widget-activity");
+  // The example renders a placeholder height until the first fit is committed,
+  // and toggling reconnects GridStack. Wait for both before using the height.
+  await page.evaluate(() => document.fonts.ready);
+  await expectContentSizing(widget, true);
+  await page.getByRole("button", { name: "Size To Content 켜짐", exact: true }).click();
+  await expectContentSizing(widget, false);
   const initialPixels = Number(await widget.getAttribute("data-layout-h"));
   await resize(page, widget, 192);
   await expect.poll(async () => Number(await widget.getAttribute("data-layout-h"))).toBeGreaterThan(initialPixels + 150);
