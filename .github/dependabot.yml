@@ -3,43 +3,19 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '09:00'
       timezone: Asia/Seoul
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 5
     ignore:
       # 메이저 버전은 공개 API 변경을 동반하므로 이전 작업으로 따로 진행합니다.
       - dependency-name: gridstack
         update-types:
           - version-update:semver-major
     groups:
+      # 저장소마다 런타임 1개, 개발 도구 1개로 묶습니다. 메이저 버전은 개별 PR로 검토합니다.
       production-minor-and-patch:
         dependency-type: production
-        update-types:
-          - minor
-          - patch
-      # 한 패키지의 실패가 다른 업데이트를 막지 않도록 검증 범위별로 나눕니다. 앞선 그룹이 우선합니다.
-      test-tooling:
-        dependency-type: development
-        patterns:
-          - '@playwright/test'
-          - 'vitest'
-          - '@vitest/*'
-        update-types:
-          - minor
-          - patch
-      frameworks:
-        dependency-type: development
-        patterns:
-          - 'react'
-          - 'react-dom'
-          - '@types/react'
-          - '@types/react-dom'
-          - 'react-router'
-          - 'lucide-react'
-          - 'vue'
-          - 'vue-tsc'
         update-types:
           - minor
           - patch
@@ -52,8 +28,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '09:00'
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
