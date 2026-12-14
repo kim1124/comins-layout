@@ -72,8 +72,8 @@ async function waitForPageToSettle(page: Page, idleMs = 100) {
 // React's development build creates an Error for every element to keep its owner
 // stack, up to a per-second limit. The inspector attached by Playwright stores
 // each stack, so the number kept by one retained render depends on timing and
-// moves this heap by up to 3MB without any package allocation. Give every
-// element the same Error so that only package and React state are measured.
+// moves this heap by up to 3MB without any package allocation. Share one Error
+// for these calls only; retained elements, fibers and DOM are still measured.
 function shareReactOwnerStacks() {
   const ownerStackMessage = "react-stack-top-frame";
   const sharedOwnerStack = new Error(ownerStackMessage);
@@ -206,7 +206,7 @@ async function resizeWidget(page: Page, widget: Locator, deltaX: number, deltaY:
 }
 
 export async function verifyDashboardResourceStability(page: Page, testInfo: TestInfo, framework: "react" | "vue") {
-  await page.addInitScript(shareReactOwnerStacks);
+  if (framework === "react") await page.addInitScript(shareReactOwnerStacks);
   test.setTimeout(120_000);
 
   const diagnostics = collectBrowserDiagnostics(page);
