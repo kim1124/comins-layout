@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import type { GridItemHTMLElement, GridStack } from "gridstack";
+import type { GridItemHTMLElement } from "gridstack";
+import type { DashboardGridStack as GridStack } from "../../../src";
+import { startDashboardPointerDrag } from "../pointer-gesture";
 
 test("Vue reactive drag-in preview reaches the real engine @firefox-parity", async ({ page }) => {
   await page.goto("/vue.html?example=__test__/reactive-inputs");
@@ -10,8 +12,7 @@ test("Vue reactive drag-in preview reaches the real engine @firefox-parity", asy
   await expect.poll(previewWidth).toBe(4);
   const source = (await palette.boundingBox())!;
   const target = (await page.locator('.grid-stack').boundingBox())!;
-  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
-  await page.mouse.down();
+  await startDashboardPointerDrag(page, palette, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
   await page.mouse.move(target.x + target.width / 2, target.y + 50, { steps: 20 });
   await page.mouse.up();
   await expect(page.locator('[data-widget-id="palette"]')).toHaveAttribute('gs-w', '4');

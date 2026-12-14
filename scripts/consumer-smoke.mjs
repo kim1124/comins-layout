@@ -49,6 +49,8 @@ async function browserCheck(root) {
     await expect(widget).toBeVisible();
     await expect(page.locator("[data-value]")).toHaveText("42");
     await expect.poll(() => widget.evaluate(element => Boolean(element.gridstackNode))).toBe(true);
+    await page.getByRole("button", { name: "Check legacy engine", exact: true }).click();
+    await expect(page.locator("[data-legacy]")).toHaveText("pass");
     await page.getByRole("button", { name: "Resize One", exact: true }).click();
     await expect(widget).toHaveAttribute("data-layout-w", "8");
     await expect(widget).toHaveAttribute("data-layout-h", "4");

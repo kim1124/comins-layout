@@ -1,0 +1,526 @@
+{
+  "source": "main e8e56b4 + GridStack 13.3.0; React and Vue Chromium captures",
+  "cases": [
+    {
+      "name": "basic",
+      "state": {
+        "columns": 12,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 1,
+              "y": 2,
+              "w": 4,
+              "h": 2
+            },
+            "data": {
+              "metric": 42
+            }
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 6,
+              "y": 1,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {},
+        "layoutsByColumn": {
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "optional-cache-absent",
+      "state": {
+        "columns": 12,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 1,
+              "y": 2,
+              "w": 4,
+              "h": 2
+            },
+            "data": {
+              "metric": 42
+            }
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 6,
+              "y": 1,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {},
+        "layoutsByColumn": {
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "maximized",
+      "state": {
+        "columns": 12,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 0,
+              "y": 0,
+              "w": 12,
+              "h": 3
+            },
+            "data": {
+              "metric": 42
+            },
+            "maximized": true,
+            "minimized": false
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 6,
+              "y": 3,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {
+          "one": {
+            "id": "one",
+            "x": 1,
+            "y": 2,
+            "w": 4,
+            "h": 2
+          }
+        },
+        "layoutsByColumn": {
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 0,
+                "y": 0,
+                "w": 12,
+                "h": 3
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 3,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {
+              "one": {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "minimized",
+      "state": {
+        "columns": 12,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 1,
+              "y": 2,
+              "w": 4,
+              "h": 1
+            },
+            "data": {
+              "metric": 42
+            },
+            "maximized": false,
+            "minimized": true
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 6,
+              "y": 1,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {
+          "one": {
+            "id": "one",
+            "x": 1,
+            "y": 2,
+            "w": 4,
+            "h": 2
+          }
+        },
+        "layoutsByColumn": {
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 1
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {
+              "one": {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "column-cache-6",
+      "state": {
+        "columns": 6,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 0,
+              "y": 0,
+              "w": 4,
+              "h": 1
+            },
+            "data": {
+              "metric": 42
+            },
+            "maximized": false,
+            "minimized": true
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 0,
+              "y": 1,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {},
+        "layoutsByColumn": {
+          "6": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 1
+              },
+              {
+                "id": "two",
+                "x": 0,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {}
+          },
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 1
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {
+              "one": {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "column-cache-12",
+      "state": {
+        "columns": 12,
+        "widgets": [
+          {
+            "id": "one",
+            "title": "기존 위젯",
+            "layout": {
+              "id": "one",
+              "x": 1,
+              "y": 2,
+              "w": 4,
+              "h": 1
+            },
+            "data": {
+              "metric": 42
+            },
+            "maximized": false,
+            "minimized": true
+          },
+          {
+            "id": "two",
+            "layout": {
+              "id": "two",
+              "x": 6,
+              "y": 1,
+              "w": 3,
+              "h": 3
+            },
+            "locked": true
+          }
+        ],
+        "previousLayouts": {
+          "one": {
+            "id": "one",
+            "x": 1,
+            "y": 2,
+            "w": 4,
+            "h": 2
+          }
+        },
+        "layoutsByColumn": {
+          "6": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 1
+              },
+              {
+                "id": "two",
+                "x": 0,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {}
+          },
+          "12": {
+            "widgets": [
+              {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 1
+              },
+              {
+                "id": "two",
+                "x": 6,
+                "y": 1,
+                "w": 3,
+                "h": 3
+              }
+            ],
+            "previousLayouts": {
+              "one": {
+                "id": "one",
+                "x": 1,
+                "y": 2,
+                "w": 4,
+                "h": 2
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "afterColumnRoundtrip": {
+    "columns": 12,
+    "widgets": [
+      {
+        "id": "one",
+        "title": "기존 위젯",
+        "layout": {
+          "id": "one",
+          "x": 1,
+          "y": 2,
+          "w": 4,
+          "h": 1
+        },
+        "data": {
+          "metric": 42
+        },
+        "maximized": false,
+        "minimized": true
+      },
+      {
+        "id": "two",
+        "layout": {
+          "id": "two",
+          "x": 6,
+          "y": 1,
+          "w": 3,
+          "h": 3
+        },
+        "locked": true
+      }
+    ],
+    "previousLayouts": {
+      "one": {
+        "id": "one",
+        "x": 1,
+        "y": 2,
+        "w": 4,
+        "h": 2
+      }
+    },
+    "layoutsByColumn": {
+      "6": {
+        "widgets": [
+          {
+            "id": "one",
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 1
+          },
+          {
+            "id": "two",
+            "x": 0,
+            "y": 1,
+            "w": 3,
+            "h": 3
+          }
+        ],
+        "previousLayouts": {}
+      },
+      "12": {
+        "widgets": [
+          {
+            "id": "one",
+            "x": 1,
+            "y": 2,
+            "w": 4,
+            "h": 1
+          },
+          {
+            "id": "two",
+            "x": 6,
+            "y": 1,
+            "w": 3,
+            "h": 3
+          }
+        ],
+        "previousLayouts": {
+          "one": {
+            "id": "one",
+            "x": 1,
+            "y": 2,
+            "w": 4,
+            "h": 2
+          }
+        }
+      }
+    }
+  }
+}

@@ -84,7 +84,7 @@ const featureGuidance: Record<AdvancedFeature, { items: ReadonlyArray<LocalizedT
   },
   "mobile-touch": {
     items: [
-      { ko: "터치로 위젯을 이동하고 우측 하단 핸들로 크기를 조절합니다. 토글은 핸들 표시 방식만 바꾸며 이동·리사이즈 기능을 끄지 않습니다.", en: "Move widgets by touch and resize from the bottom-right handle. The toggle changes handle visibility, not whether movement or resizing is enabled." },
+      { ko: "위젯 제목이나 우측 하단 핸들을 잠시 길게 누른 뒤 이동·리사이즈합니다. 빠르게 밀면 스크롤합니다. 토글은 핸들 표시 방식만 바꾸며 이동·리사이즈 기능을 끄지 않습니다.", en: "Press and hold a widget title or bottom-right handle before moving or resizing. A quick swipe scrolls. The toggle changes handle visibility, not whether movement or resizing is enabled." },
       { ko: "터치 환경에서 핸들을 상시 표시하는 mobile 설정과 자동 숨김 설정을 비교합니다. 640px 이하 컨테이너의 3컬럼 전환은 이 예제의 설정입니다.", en: "Compare the mobile setting, which keeps handles visible on touch devices, with auto-hide. Switching to 3 columns at container widths up to 640px is specific to this example." },
     ],
     code: { ko: "<DashboardGrid engineOptions={{ alwaysShowResizeHandle: \"mobile\" }} />", en: "<DashboardGrid engineOptions={{ alwaysShowResizeHandle: \"mobile\" }} />" },

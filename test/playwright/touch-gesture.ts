@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 type Point = {
   x: number;
@@ -18,6 +19,9 @@ async function dispatchTouchGesture(
       type: "touchStart",
       touchPoints: [{ id: 1, x: start.x, y: start.y, radiusX: 8, radiusY: 8, force: 1 }],
     });
+
+    // 13.3+는 빠른 swipe를 스크롤로 구분한다. 실제 긴 누르기 준비 신호를 기다린다.
+    await expect(page.locator(".ui-draggable-armed, .ui-resizable-armed")).toHaveCount(1);
 
     for (let step = 1; step <= steps; step += 1) {
       await session.send("Input.dispatchTouchEvent", {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Prepare 0.4.0 on GridStack 14. Keep the Comins boolean `float` option, `getFloat()`, public mapper output, legacy commands and state schema. Borrowed instances retain typed `float()`/`getFloat()`, `opts.float`, `engine.float`, legacy `updateOptions({ float })`, and top/float `save(..., true)` JSON without patching the upstream prototype.
+- Clean up drag/resize handlers on actual renderer-owned items before destroying an engine mid-interaction, so KeepAlive can reactivate without stale handlers. Touch gestures use press-and-hold activation; quick swipes scroll.
+- Explicit `compact()` now follows GridStack 14 packing, including placing around locked widgets first; exact 13.x compact coordinates are not preserved. API updates honor `maxRow`. New continuous list/compact modes and `cellHeight: 'fill'` are not exposed as Comins options. Separate GridStack 13 instance types and forced 13.x dependency overrides are not a supported engine combination.
 - Prevent stale Playground route-normalization effects from overwriting newer React/Vue navigation during rapid framework switches.
 
 ## 0.3.0

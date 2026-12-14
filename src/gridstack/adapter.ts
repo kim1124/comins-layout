@@ -7,6 +7,8 @@ import type {
   GridStackWidget,
 } from "gridstack";
 import { mapDashboardGridOptions, mapDashboardWidgetOptions } from "./option-mapper";
+import { normalizeDashboardGridStackOptions, retainDashboardGridStackCompatibility } from "./legacy-compatibility";
+import type { DashboardGridStack } from "./legacy-compatibility";
 import { beginCopyDragPreview } from "./copy-drag-preview";
 import type { DashboardGridOptionInput } from "./option-mapper";
 import { clampDashboardColumnCount } from "../core/columns";
@@ -58,7 +60,7 @@ export type DashboardGridAdapterOptions<TData = unknown> = DashboardGridOptionIn
 };
 
 export type DashboardGridAdapter<TData = unknown> = {
-  grid: GridStack;
+  grid: DashboardGridStack;
   sync: (options: DashboardGridAdapterOptions<TData>) => void;
   refresh: () => void;
   compact: (layout?: CompactOptions, doSort?: boolean) => DashboardLayoutSnapshot;
@@ -67,7 +69,7 @@ export type DashboardGridAdapter<TData = unknown> = {
 };
 
 export interface DashboardGridHandle {
-  getGridStack(): GridStack | null;
+  getGridStack(): DashboardGridStack | null;
   getColumnCount(): number | null;
   getRowCount(): number | null;
   getFloat(): boolean | null;
@@ -314,13 +316,14 @@ export function createDashboardGridAdapter<TData>(
     item.style.removeProperty("left");
     item.style.removeProperty("right");
   });
-  const grid = GridStack.init(
-    mapDashboardGridOptions(initializationOptions, adapterOptionOverrides(initializationOptions)),
+  const initializedGrid = GridStack.init(
+    normalizeDashboardGridStackOptions(mapDashboardGridOptions(initializationOptions, adapterOptionOverrides(initializationOptions))),
     element,
   );
-  if (!grid) {
+  if (!initializedGrid) {
     return undefined;
   }
+  const grid = retainDashboardGridStackCompatibility(initializedGrid);
   detachControlledDashboardGridOwner(grid);
   const registeredItems = new Map<string, GridItemHTMLElement>();
   const registeredTransferSources = new Map<string, { element: HTMLElement; dispose: () => void }>();
@@ -1106,8 +1109,12 @@ export function createDashboardGridAdapter<TData>(
       pendingInteractionAction = undefined;
       registeredTransferSources.forEach(({ dispose }) => dispose());
       registeredTransferSources.clear();
-      registeredItems.clear();
       grid.offAll();
+      // 조작 중 engine node.el은 placeholder일 수 있다. 엔진이 살아 있을 때
+      // renderer 소유의 실제 요소에 연결된 DD도 종료해야 KeepAlive 재진입이 안전하다.
+      const dragDrop = GridStack.getDD();
+      registeredItems.forEach(item => dragDrop.draggable(item, "destroy").resizable(item, "destroy"));
+      registeredItems.clear();
       grid.destroy(false);
     },
   };

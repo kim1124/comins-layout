@@ -1,6 +1,7 @@
 import { expect, test, type ConsoleMessage, type Locator, type Page } from "@playwright/test";
 
 import { performTouchGestureToTarget } from "../touch-gesture";
+import { startDashboardPointerDrag } from "../pointer-gesture";
 
 type TransferOperation = {
   status: "idle" | "accepted" | "rejected" | "cleared";
@@ -46,8 +47,7 @@ async function dragToTarget(page: Page, source: Locator, target: Locator) {
   if (!sourceBox) {
     throw new Error("Transfer drag geometry is unavailable");
   }
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
-  await page.mouse.down();
+  await startDashboardPointerDrag(page, source, { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 });
   // Activate the drag while the source is visible before scrolling to a lower grid.
   await page.mouse.move(sourceBox.x + sourceBox.width / 2 + 12, sourceBox.y + sourceBox.height / 2, { steps: 3 });
   await target.scrollIntoViewIfNeeded();
@@ -75,8 +75,7 @@ async function dragToGridPosition(
   if (!sourceBox || !targetBox) {
     throw new Error("Transfer drag geometry is unavailable");
   }
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
-  await page.mouse.down();
+  await startDashboardPointerDrag(page, source, { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 });
   await page.mouse.move(
     targetBox.x + ((position.x + position.w / 2) / position.columns) * targetBox.width,
     targetBox.y + position.y * 84 + Math.min(sourceBox.height / 2, 32),

@@ -1,5 +1,7 @@
 # Persistence
 
+The GridStack 14 transition in 0.4.0 preserves the Comins state schema, including widget IDs/data, restore layouts and per-column caches. Earlier snapshots still undergo engine overlap/bounds correction. This format is separate from raw GridStack `float`/`mode` options JSON; exact 13.x coordinates after explicit compact are not guaranteed.
+
 Use `serializeState` for durable application storage. It includes the active widgets, maximize/minimize restore geometry, and layouts cached for every visited column count. Use `serializeLayout` only when you need the active columns and geometry.
 
 ```tsx

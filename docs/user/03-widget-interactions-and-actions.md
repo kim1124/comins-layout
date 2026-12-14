@@ -1,5 +1,7 @@
 # Widget Interactions and Actions
 
+On touch devices, press and hold a widget title or resize handle before moving. A quick swipe scrolls instead of starting an interaction.
+
 Grid-level `editable`, `movable`, and `resizable` default to `true`. Setting `editable={false}` disables both moving and resizing. A widget can further restrict interaction with `locked`, `movable`, and `resizable` without changing other widgets.
 
 ```tsx

@@ -1,6 +1,6 @@
 {
   "name": "comins-grid-layout",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.example.config.ts",
@@ -57,7 +57,7 @@
     "./dist/styles.css"
   ],
   "dependencies": {
-    "gridstack": "^13.2.0"
+    "gridstack": "^14.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

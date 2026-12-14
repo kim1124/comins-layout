@@ -42,3 +42,7 @@ export function AdvancedDashboard() {
 Do not call raw add/remove methods for React widgets, call `destroy()`, or remove listeners from the borrowed instance. `DashboardGrid` owns engine and DOM lifecycle. Prefer `addWidget`, `removeWidget`, and other controlled commands.
 
 Playground: `/examples/advanced/public-api` and API reference `/api`.
+
+In 0.4.0, `getGridStack()` returns `DashboardGridStack`, the same GridStack 14 instance with typed legacy `float(value)`, `getFloat()`, `opts.float`, and `engine.float` aliases, including chaining. `updateOptions({ float })` does not mutate caller options. Only Comins-owned instances receive aliases; the upstream prototype is unchanged. Assignment to a separately installed GridStack 13 type and forcing a 13.x dependency override are outside this contract.
+
+For top/float modes, `save(false, true)` retains legacy `float` JSON. Raw list/compact mode saves retain `mode` and are not a lossless 13.x rollback format. Explicit `compact()` follows 14 packing around locked widgets, so exact earlier coordinates may differ. API moves/resizes that cannot satisfy `maxRow` may be rejected.

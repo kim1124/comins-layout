@@ -1,5 +1,7 @@
 # 위젯 조작과 액션
 
+모바일에서는 위젯 제목이나 리사이즈 핸들을 잠시 길게 누른 뒤 이동합니다. 빠르게 밀면 스크롤하므로 조작 시작과 구분됩니다.
+
 그리드의 `editable`, `movable`, `resizable` 기본값은 `true`입니다. `editable={false}`는 이동과 크기 변경을 모두 막습니다. 각 위젯의 `locked`, `movable`, `resizable`로 개별 제약을 추가할 수 있습니다.
 
 ```tsx

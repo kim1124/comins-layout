@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { GridStack } from 'gridstack';
+import type { DashboardGridStack as GridStack } from '../../../src';
 import { exampleCatalog } from '../../../example/src/shared/example-catalog';
 
 test('React and Vue share aligned intro, tabs, controls and workspace panels', async ({ page }) => {

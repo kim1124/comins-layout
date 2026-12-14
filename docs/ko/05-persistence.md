@@ -2,6 +2,8 @@
 
 장기 저장에는 `serializeState`를 사용합니다. 활성 위젯, 최대화/최소화 복원 좌표, 방문한 컬럼별 좌표를 모두 포함합니다. 현재 컬럼과 좌표만 필요하면 `serializeLayout`을 사용합니다.
 
+0.4.0의 GridStack 14 전환에서도 Comins 상태 schema는 유지합니다. 이전 snapshot은 엔진 충돌·범위 보정 후 저장하며 위젯 ID·data·복원 좌표·컬럼 캐시를 보존합니다. 이 형식은 raw GridStack 옵션의 `float`/`mode` JSON과 다릅니다. 명시적 compact 결과의 좌표까지 13.x와 동일하다는 보장은 없습니다.
+
 ```tsx
 const STORAGE_KEY = "dashboard:v1";
 

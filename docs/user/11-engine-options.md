@@ -1,5 +1,7 @@
 # Engine Options
 
+In 0.4.0, GridStack 14 is used internally while Comins keeps `float: false/true`, mapping it to engine `mode: top/float`. Public `mapDashboardGridOptions()` retains its boolean `float` output. Continuous list/compact modes and `cellHeight: 'fill'` are not added to the Comins options; they differ from existing `responsive.layout` or `compact()` strategies.
+
 Use `engineOptions` for the supported GridStack configuration surface. Keep product state in React and pass only the engine behavior that the package explicitly maps.
 
 ```tsx

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openDashboardFixture } from "../framework-fixtures";
 import { performTouchGesture } from "../touch-gesture";
 import { verifyDashboardResourceStability } from "../resource-probe";
+import { startDashboardPointerDrag } from "../pointer-gesture";
 
 test("Vue 100-widget resource stability @resource-stability", async ({ page }, testInfo) => {
   await verifyDashboardResourceStability(page, testInfo, "vue");
@@ -13,8 +14,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await from.scrollIntoViewIfNeeded();
   const a = await from.boundingBox(), b = await to.boundingBox();
   if (!a || !b) throw new Error("missing drag geometry");
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-  await page.mouse.down();
+  await startDashboardPointerDrag(page, from, { x: a.x + a.width / 2, y: a.y + a.height / 2 });
   await page.mouse.move(b.x + b.width / 2, b.y + Math.min(60, b.height / 2), { steps: 20 });
   await page.mouse.up();
   // The adapter commits/rolls back at dragstop's next frame. Observe that

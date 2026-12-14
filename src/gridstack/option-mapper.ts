@@ -1,5 +1,6 @@
 import type { GridStackOptions, GridStackWidget } from "gridstack";
 import { clampDashboardColumnCount } from "../core/columns";
+import type { DashboardGridStackOptions } from "./legacy-compatibility";
 import type {
   DashboardGridEngineOptions,
   DashboardInteractionOptions,
@@ -8,6 +9,7 @@ import type {
 } from "../core/types";
 
 export type { DashboardGridEngineOptions } from "../core/types";
+export type { DashboardGridStack, DashboardGridStackOptions } from "./legacy-compatibility";
 
 export type DashboardGridOptionInput = DashboardInteractionOptions & {
   columns?: number;
@@ -59,7 +61,7 @@ export function mapDashboardGridOptions(
    * DashboardGrid.acceptExternalWidgets. Retained in 0.3.0; removal is deferred to a future version.
    */
   adapterOverrides: DashboardGridAdapterOptionOverrides = {},
-): GridStackOptions {
+): DashboardGridStackOptions {
   const editable = options.editable ?? true;
   const movable = editable && (options.movable ?? true);
   const resizable = editable && (options.resizable ?? true);

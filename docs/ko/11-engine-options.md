@@ -21,6 +21,8 @@
 
 지원 필드는 `cellHeight`, `margin`, `float`, `animate`, `staticGrid`, `rtl`, `minRow`, `maxRow`, `sizeToContent`, `dragHandle`, `resizeHandles`, `alwaysShowResizeHandle`, `nonce`입니다. 패키지 기본값은 cell height `96`, margin `8`, float `false`, resize handle `se`입니다.
 
+0.4.0은 GridStack 14를 사용하며 Comins의 `float: false/true`를 내부 `mode: top/float`로 변환합니다. 공개 `mapDashboardGridOptions()`는 이전 boolean `float` 출력을 유지합니다. 신규 지속적 list/compact 모드와 `cellHeight: 'fill'`은 Comins 옵션으로 추가하지 않았습니다. 기존 `responsive.layout` 또는 `compact()`의 list/compact 전략과 구분합니다.
+
 `sizeToContent`는 콘텐츠 높이에 맞춰 위젯의 행 수 `h`를 조정하는 선택 기능이며 기본적으로 꺼져 있습니다. 셀 한 칸의 픽셀 높이인 `cellHeight`를 바꾸는 기능은 아닙니다. 고정 높이 대시보드에는 끈 상태를 유지하고, 콘텐츠 길이에 따라 카드 높이가 달라져야 할 때 켭니다. 이미 콘텐츠가 현재 높이에 들어가면 켜도 `h`가 같을 수 있습니다. 옵션을 끄는 것만으로 이전 `h`가 복원되지는 않습니다.
 
 콘텐츠 높이 측정에는 위젯 헤더가 포함되며 `minH`/`maxH`를 따릅니다. 콘텐츠 변경 후 다시 측정하려면 `refreshKey` 또는 핸들의 `refresh()`를 사용합니다. 변경된 높이를 React 상태와 저장 데이터에 반영하려면 `onLayoutCommit`을 연결합니다. 최대화·최소화 중에는 콘텐츠 크기 맞춤을 일시 중단하고 복원 또는 resizeWidget 호출 후 재개합니다. 위젯의 `sizeToContent: false`는 전역 크기 맞춤에서 해당 위젯을 제외합니다.

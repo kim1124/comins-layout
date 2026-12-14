@@ -558,7 +558,7 @@ export function AdvancedGrid() {
 
 | Handle method | Return type | Purpose |
 | --- | --- | --- |
-| `getGridStack` | `GridStack \| null` | Borrow the live engine instance while the grid is mounted |
+| `getGridStack` | `DashboardGridStack \| null` | Borrow the live engine instance with legacy float aliases while mounted |
 | `getColumnCount` | `number \| null` | Read the engine's active column count |
 | `getRowCount` | `number \| null` | Read the current engine row count |
 | `getFloat` | `boolean \| null` | Read the active float mode |
@@ -574,6 +574,18 @@ export function AdvancedGrid() {
 - A committed interaction calls `onWidgetLayoutChange`, then `onLayoutCommit`, then the deprecated stop alias, and finally `onAfterMove` or `onAfterResize`. Canonical active lifecycle events are animation-frame coalesced.
 - The controlled example does not call raw GridStack add/remove/destroy. Use Comins `addWidget` and `removeWidget` for React content; raw GridStack CRUD only changes engine/DOM state and may be replaced by the next controlled React render.
 - Do not call `destroy()` or remove package listeners on the borrowed instance; `DashboardGrid` owns the engine lifecycle.
+
+### GridStack 14 compatibility in 0.4.0
+
+The runtime dependency is GridStack 14. Existing Comins `engineOptions.float`, `getFloat()`, deprecated commands, and `mapDashboardGridOptions()` output keep their boolean contracts. The adapter converts a separate copy to `mode: 'top' | 'float'`; consumer options are not mutated by this conversion.
+
+`getGridStack()` returns a `DashboardGridStack`: the same live GridStack 14 instance with package-owned `float(value)`, `getFloat()`, `opts.float`, and `engine.float` aliases. Legacy `updateOptions({ float })` accepts frozen caller options. `save(false, true)` keeps the 13.x grid-options JSON format for top/float, including nested options; widget-only saves are unchanged. These aliases belong only to Comins-owned instances, not the upstream prototype or independently created GridStack instances. Use the exported handle/borrowed-instance types rather than a separately installed GridStack 13 type; forcing 13.x with dependency overrides is unsupported.
+
+Comins layout/state serialization remains unchanged. Engines still correct overlaps and column bounds on restore. Explicit `compact()` follows GridStack 14 packing and may produce different coordinates around locked widgets; widget IDs and lock positions remain preserved. `update()` also enforces `maxRow`, so infeasible API moves/resizes can be rejected.
+
+On touch devices, press and hold a title or resize handle before moving; a quick swipe scrolls. This behavior was introduced upstream in 13.3 and is included when upgrading from the source lockfile's 13.2.
+
+Continuous `mode: 'list' | 'compact'` and `cellHeight: 'fill'` are not new Comins options. If a raw caller selects a native list/compact mode, grid-option saves retain `mode` rather than silently converting it to a boolean; such JSON is not a lossless 13.x rollback format. Keep engine JS and `gridstack/dist/gridstack.min.css` on the same version.
 
 ## Persistence
 
