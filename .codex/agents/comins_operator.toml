@@ -1,6 +1,6 @@
 name = "comins_operator"
 description = "Comins approved deployment, CI and branch operations."
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 plan_mode_reasoning_effort = "medium"
 developer_instructions = """

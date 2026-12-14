@@ -9,3 +9,5 @@ reports/artifacts/
 /.local/
 /.gitleaks-output/
 /gitleaks
+.claude/state/
+.claude/settings.local.json

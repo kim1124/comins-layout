@@ -1,0 +1,5 @@
+{
+  "check": "npm run typecheck && npm run test:run",
+  "e2e": "npm run test:e2e",
+  "spec_dir": "docs/superpowers/specs"
+}
