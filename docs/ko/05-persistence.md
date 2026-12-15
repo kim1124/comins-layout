@@ -35,16 +35,18 @@ Playground: `/examples/layout/persistence`. 이 예제의 저장 버튼은 페�
 
 각 컬럼 수의 최근 배치는 캐시에 남습니다. 추가·삭제는 다른 컬럼의 캐시에도 동일한 위젯 ID로 반영합니다. 좌표만 바꾸는 명령은 활성 캐시만 갱신합니다. 최대화·최소화·복원은 활성 캐시의 복원 좌표를 유지합니다.
 
-```ts
-dashboard.commands.setColumns(12);
-// 12컬럼에서 배치를 조정하면 전환 후에도 해당 좌표를 보관합니다.
-dashboard.commands.setColumns(6);
-// 6컬럼 배치를 조정합니다.
-dashboard.commands.setColumns(12); // 캐시된 12컬럼 좌표를 복원합니다.
+React에서 `12 -> 6 -> 12` 열 전환과 저장을 별도 이벤트로 실행합니다. `setColumns`는 다음 렌더링을 요청하므로 같은 이벤트에서 바로 `serializeState()`를 호출하면 변경 전 상태를 읽습니다. 아래 버튼은 앞의 저장·복원 함수와 같은 컴포넌트에서 사용합니다. 12열로 시작해 6열로 전환하고, 화면이 바뀐 뒤 다시 12열로 전환합니다. 12열이 표시되면 저장합니다. 이후 복원하면 두 열 수의 배치가 모두 남습니다.
 
-const stored = dashboard.commands.serializeState(); // 12 -> 6 -> 12 전환의 캐시를 포함합니다.
-dashboard.commands.restoreLayout(stored);
+```tsx
+<div>
+  <button type="button" onClick={() => dashboard.commands.setColumns(6)}>6열</button>
+  <button type="button" onClick={() => dashboard.commands.setColumns(12)}>12열</button>
+  <button type="button" onClick={saveDashboard}>배치 저장</button>
+  <button type="button" onClick={restoreDashboard}>저장 상태 복원</button>
+</div>
 ```
+
+0.3.1부터 중복된 위젯 ID나 유한하지 않은 좌표·크기(`x`, `y`, `w`, `h`)는 상태 생성 중 `RangeError`를 발생시킵니다. 위 예제는 앱이 직접 저장한 유효한 데이터를 가정합니다. 외부 저장본은 스키마를 먼저 검증하고, React에 복원을 요청하기 전에 `comins-grid-layout/core`의 `createDashboardLayoutState(snapshot)`으로 동기 검사할 수 있습니다.
 
 기존 스냅샷에 `layoutsByColumn`이나 `previousLayouts`가 없어도 활성 상태를 복원할 수 있습니다.
 
