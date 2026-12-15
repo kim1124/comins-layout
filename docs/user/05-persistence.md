@@ -39,16 +39,18 @@ Column changes retain each visited column's geometry. CRUD removes or adds the s
 
 `serializeLayout()` is the active columns' layout-only snapshot. `serializeState()` is the complete state snapshot.
 
-```ts
-dashboard.commands.setColumns(12);
-// Arrange the 12-column dashboard, then keep its geometry while switching.
-dashboard.commands.setColumns(6);
-// Arrange the 6-column dashboard.
-dashboard.commands.setColumns(12); // Restores the cached 12-column geometry.
+In React, perform each column change (`12 -> 6 -> 12`) and save in separate events. `setColumns` schedules a render, so calling `serializeState()` immediately in the same handler reads the previous state. Put these buttons in the component with the save and restore functions above. Start at 12 columns, switch to 6, then switch back once the 6-column layout appears. Save after the 12-column layout appears. Restoring later retains both layouts.
 
-const stored = dashboard.commands.serializeState(); // Includes the 12 -> 6 -> 12 cache.
-dashboard.commands.restoreLayout(stored);
+```tsx
+<div>
+  <button type="button" onClick={() => dashboard.commands.setColumns(6)}>6 columns</button>
+  <button type="button" onClick={() => dashboard.commands.setColumns(12)}>12 columns</button>
+  <button type="button" onClick={saveDashboard}>Save layout</button>
+  <button type="button" onClick={restoreDashboard}>Restore saved</button>
+</div>
 ```
+
+Since 0.3.1, duplicate widget IDs or non-finite positions and dimensions (`x`, `y`, `w`, `h`) raise `RangeError` during state creation. The example above assumes valid data saved by the app. For external snapshots, validate the schema first. You can then run `createDashboardLayoutState(snapshot)` from `comins-grid-layout/core` synchronously before requesting a React restore.
 
 Legacy snapshots can omit `layoutsByColumn` (and the older `previousLayouts`) and still restore the active state:
 
