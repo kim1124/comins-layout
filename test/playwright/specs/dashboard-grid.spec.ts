@@ -328,18 +328,33 @@ async function dragWidgetWithDomEvents(widget: Locator, deltaX: number, deltaY: 
 
 async function startWidgetResize(page: Page, widget: Locator) {
   await waitForWidgetGridEngine(widget);
-  await widget.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
-  await widget.hover();
   const handle = widget.locator(":scope > .ui-resizable-se");
-  // A hidden auto-hide handle cannot receive mousedown. Require the actual
-  // handle instead of falling back to a non-interactive widget corner.
-  await expect(handle).toBeVisible();
-  const handleBox = await handle.boundingBox();
-  if (!handleBox) throw new Error("Resize handle geometry is unavailable");
-  const startX = handleBox.x + handleBox.width / 2;
-  const startY = handleBox.y + handleBox.height / 2;
-
-  await page.mouse.move(startX, startY);
+  // A locator hover can scroll the handle back to the bottom of Firefox's
+  // viewport. Check the actual pointer target and room for the gesture last.
+  let startX = 0;
+  let startY = 0;
+  await expect.poll(async () => {
+    const point = await widget.evaluate(async element => {
+      if (element.getAnimations().some(animation =>
+        animation instanceof CSSTransition && animation.playState === "running")) return null;
+      element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      window.scrollBy({ top: element.getBoundingClientRect().bottom - window.innerHeight / 2, behavior: "instant" });
+      await new Promise(requestAnimationFrame);
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.bottom - 12 };
+    });
+    if (!point) return false;
+    await page.mouse.move(point.x, point.y);
+    if (!await handle.isVisible()) return false;
+    const box = await handle.boundingBox();
+    if (!box) return false;
+    startX = box.x + box.width / 2;
+    startY = box.y + box.height / 2;
+    await page.mouse.move(startX, startY);
+    return handle.evaluate((element, { x, y }) =>
+      x + 180 < window.innerWidth && y + 130 < window.innerHeight &&
+      element.contains(document.elementFromPoint(x, y)), { x: startX, y: startY });
+  }).toBe(true);
   await page.mouse.down();
 
   return { startX, startY };
@@ -629,8 +644,12 @@ test("uses the active responsive column in DOM, snapshots, and atomic React stat
 
 test("orders drag lifecycle callbacks after the committed layout", { tag: "@firefox-parity" }, async ({ page }) => {
   await page.goto("/readme-demo");
-  await page.evaluate(() => window.__cominsReadmeDemo?.resetInteractionEvents());
   const overview = page.getByTestId("dashboard-widget-overview");
+  await expect.poll(() => overview.evaluate(element => {
+    const draggable = (element as HTMLElement & { ddElement?: { ddDraggable?: { disabled?: boolean } } }).ddElement?.ddDraggable;
+    return Boolean(draggable && !draggable.disabled);
+  })).toBe(true);
+  await page.evaluate(() => window.__cominsReadmeDemo?.resetInteractionEvents());
   const title = overview.locator(".comins-grid-layout-widget__title");
   const titleBox = await title.boundingBox();
   if (!titleBox) {
@@ -1076,7 +1095,14 @@ test("preserves independent controlled caches when columns change during a resiz
   await expect.poll(() => readGridEngineColumn(grid)).toBe(12);
   await expect.poll(() => readDashboardLayouts(page)).toEqual(targetTwelve);
 
-  await page.getByRole("button", { name: "전체 상태 저장" }).click();
+  // GridStack commits the attributes before its CSS transitions finish.
+  // The shrinking scroll range can move the save button during a real click.
+  await expect.poll(() => grid.evaluate(element => element.getAnimations({ subtree: true })
+    .filter(animation => animation instanceof CSSTransition && animation.playState === "running").length)).toBe(0);
+  const saveState = page.getByRole("button", { name: "전체 상태 저장" });
+  await saveState.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await saveState.click();
+  await expect(stateEditor).toHaveValue(/layoutsByColumn/);
   const restoredState = JSON.parse(await stateEditor.inputValue()) as {
     layoutsByColumn: Record<string, { widgets: IdentifiedWidgetLayout[] }>;
   };
@@ -1105,6 +1131,7 @@ test("finalizes widget resize when the pointer leaves the browser boundary", { t
   try {
     const { startX, startY } = await startWidgetResize(page, sales);
     await page.mouse.move(startX + 140, startY + 110, { steps: 8 });
+    await expect.poll(async () => (await readWidgetInteractionState(sales)).isResizing).toBe(true);
 
     await page.getByLabel("컬럼 선택").evaluate((element) => {
       const select = element as HTMLSelectElement;

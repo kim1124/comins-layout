@@ -34,7 +34,7 @@ function mapResponsiveOptions(responsive: DashboardResponsiveOptions | undefined
 
   return {
     columnWidth: responsive.columnWidth,
-    columnMax: responsive.columnMax,
+    columnMax: responsive.columnMax ?? 12,
     // GridStack currently reads `breakpoints.length` whenever `columnWidth`
     // enables responsive columns, so keep the collection present even when
     // the consumer relies on width-only column calculation.
