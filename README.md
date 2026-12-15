@@ -13,7 +13,7 @@
 Use the React or Vue renderer to display widgets and keep layout state in your
 application. The framework-independent Core exposes serializable state helpers.
 
-This README covers `0.3.0`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#030---2026-10-12)
+This README covers `0.3.1`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#031)
 for version changes and migration details.
 
 ## Installation
@@ -186,6 +186,10 @@ switch renderers, or open `/api` for live API examples.
 
 Run `npm run verify` for the package baseline. The [Playground guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/14-playground.md#development-and-verification)
 lists individual checks and the publication gate.
+
+## State validation in 0.3.1
+
+Initial/restored widget IDs must be unique, and layout coordinates/dimensions must be finite numbers (`RangeError` otherwise). Finite decimal rounding remains supported. Adding an existing ID replaces that widget; explicit insertion returns `duplicate-id`. See the [controlled state guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md) for bounded placement, one-column persistence and `maxRow` correction behavior.
 
 ## Verification and security
 
