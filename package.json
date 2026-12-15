@@ -50,6 +50,11 @@
     "dist",
     "README.md",
     "CHANGELOG.md",
+    "docs/README.md",
+    "docs/user",
+    "docs/ko",
+    "docs/03-component-api-draft.md",
+    "docs/assets",
     "THIRD_PARTY_NOTICES.md",
     "THIRD_PARTY_LICENSES"
   ],

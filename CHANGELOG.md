@@ -8,6 +8,8 @@ Check persisted layouts for duplicate widget IDs and non-finite coordinates befo
 
 ### Changes
 
+- Ship English and Korean guides, the component API reference and the five guide animations with the npm package.
+
 - Make content-sizing and drag browser tests wait for measured/registered readiness, and center the actual resize handle before viewport-bounded gestures. Existing behavioral assertions remain unchanged.
 
 - Reject duplicate IDs in initial/restored state and non-finite layout coordinates with `RangeError`; preserve finite rounding and bound first-free placement by existing widget edges.
