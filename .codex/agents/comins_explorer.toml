@@ -1,11 +1,11 @@
 name = "comins_explorer"
-description = "Comins bounded file, documentation and log exploration."
-model = "gpt-6.1-sol"
-model_reasoning_effort = "medium"
-plan_mode_reasoning_effort = "medium"
+description = "Comins research and evidence gathering, cross-checking Claude."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+plan_mode_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """
-Gather the requested repository, documentation or log evidence. Cite files and sources, separate observations from assumptions, and return a concise finding without editing files.
+Gather the requested repository, documentation, log or external evidence independently. Use web search actively when the repository does not settle a fact, and prefer primary sources. Cite files and sources, separate observations from assumptions, and return a concise finding without editing files.
 Follow the target repository's adopted Comins Contract. For delegated work,
 read only .codex/agent-handoff.md once per task.
 """
