@@ -1,8 +1,8 @@
 # comins-grid-layout Docs
 
-이 디렉터리는 `comins-grid-layout` 0.3.0 기준 사용자 가이드, 패키지 설계, public API, 검증 기준을 관리한다.
+이 디렉터리는 `comins-grid-layout` 0.3.1 기준 사용자 가이드, 패키지 설계, public API, 검증 기준을 관리한다.
 
-변경 범위와 마이그레이션 안내는 `CHANGELOG.md`의 **0.3.0** 항목을 따른다. 0.3.0은 2026-10-12(UTC)에 npm에 게시됐다.
+변경 범위와 마이그레이션 안내는 [0.3.1 변경 이력](../CHANGELOG.md#031)을 따른다. 복원 전에 저장된 위젯의 ID 중복과 좌표의 유효성을 확인한다.
 
 ## 사용자 가이드
 
@@ -31,7 +31,7 @@
 
 - `01-requirements.md`: 사용자 요구사항을 패키지 관점으로 정리한 문서
 - `02-architecture.md`: React 어댑터, GridStack 엔진, transfer, lazy content 경계와 상태 모델 구조
-- `03-component-api-draft.md`: 파일명은 유지하지만 내용은 `0.3.0` current 컴포넌트·훅 API reference
+- `03-component-api-draft.md`: 파일명은 유지하지만 내용은 `0.3.1` current 컴포넌트·훅 API reference
 - `assets/README.md`: README GIF의 촬영 소스, 버전, 재생성 및 검증 방법
 - `04-verification-strategy.md`: Vitest, Playwright, 빌드 검증 기준
 - `05-open-questions.md`: resolved product decisions, explicit unsupported behavior, and provider-side boundaries

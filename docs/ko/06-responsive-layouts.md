@@ -20,6 +20,8 @@
 />
 ```
 
+`columnMax`를 생략하면 초기 설정과 이후 반응형 설정 변경에 모두 12를 적용합니다. 한 열에서는 `w: 1`을 저장하고 여러 열로 돌아갈 때 사용할 `minW`는 유지합니다.
+
 `responsive`에는 양수 `columnWidth` 또는 하나 이상의 breakpoint가 필요합니다. `columnMax`와 breakpoint `columns`는 `1..12`, `maxWidth`는 중복되지 않는 양수여야 합니다. layout 전략은 `list`, `compact`, `moveScale`, `move`, `scale`, `none`입니다.
 
 `breakpointForWindow: true`일 때만 window 폭을 기준으로 합니다. 기본은 grid container 기준입니다. 방문한 컬럼마다 별도 좌표를 보관하므로 `12 → 6 → 12` 전환 시 기존 12컬럼 좌표가 복원됩니다. 이 cache까지 저장하려면 `serializeState`를 사용합니다.

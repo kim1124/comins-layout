@@ -1,8 +1,10 @@
-# Current Component API Reference (`0.3.0`)
+# Current Component API Reference (`0.3.1`)
 
-This reference follows version `0.3.0`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
+This reference follows version `0.3.1`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
 
 ## DashboardGrid
+
+An initial or restored layout requires unique IDs and finite coordinates. Invalid state throws `RangeError`. When a controlled change exceeds `engineOptions.maxRow`, the grid keeps the last accepted layout. See [controlled layout validation](user/02-controlled-state-and-crud.md) for retry limits and recovery.
 
 ```tsx
 type DashboardGridProps<TWidgetData = unknown> = {

@@ -1,6 +1,20 @@
 # comins-grid-layout
 
-## Unreleased
+## 0.3.1
+
+### Migration
+
+Check persisted layouts for duplicate widget IDs and non-finite coordinates before restoring them. Invalid snapshots now throw `RangeError`. Adding an existing ID still updates that widget. Explicit insertion still reports `duplicate-id`. No API renames or stored format changes are required.
+
+### Changes
+
+- Make content-sizing and drag browser tests wait for measured/registered readiness, and center the actual resize handle before viewport-bounded gestures. Existing behavioral assertions remain unchanged.
+
+- Reject duplicate IDs in initial/restored state and non-finite layout coordinates with `RangeError`; preserve finite rounding and bound first-free placement by existing widget edges.
+- Remember and restore IDs such as `constructor`, `toString`, and `__proto__` using own properties only.
+- Destroy stale adapters when the initial commit synchronously disconnects or reconnects the owner; clean up creation failures while preserving the original callback error.
+- Save one-column visible width while preserving `minW`, default dynamically applied responsive `columnMax` to 12, and forward only public geometry fields to GridStack so layout extras cannot replace framework content.
+- Preflight bounded controlled layouts before GridStack 13.3 mutation, including column/ID changes. Use bounded first-fit placement with up to two independent retries on failure, preserve the last accepted layout on rejection, and guard repeated rejection callbacks. Initial rejection stays uncommitted and can recover on later valid input. Caller-owned DOM is retained; rejected unregistered nodes are visually isolated with reversible hidden/display state, and accepted geometry attributes are restored. Validate responsive changes against their effective column count and suppress empty initial-rejection commits from refresh/resize.
 
 - Require GridStack 13.3. Touch users now hold a widget for about 300ms before dragging or resizing, so a quick swipe scrolls the page. Consumers of 0.3.0 already resolve GridStack 13.3 through its `^13.2.0` range.
 - Re-record the five README GIFs with 0.3.0. Package code and public APIs are unchanged.
