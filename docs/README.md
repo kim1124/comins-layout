@@ -6,7 +6,7 @@
 
 ## 사용자 가이드
 
-**0.3.0** `/core`·`/react`·`/vue` 범위는 [국문 Core/Vue 가이드](ko/15-core-and-vue.md)와 [영문 가이드](user/15-core-and-vue.md)에 별도로 기록한다. `/api`의 프레임워크 선택은 checkout의 React/Vue 실행 예제를 전환한다.
+**0.3.1** `/core`·`/react`·`/vue` 범위는 [국문 Core/Vue 가이드](ko/15-core-and-vue.md)와 [영문 가이드](user/15-core-and-vue.md)에 별도로 기록한다. `/api`의 프레임워크 선택은 checkout의 React/Vue 실행 예제를 전환한다.
 
 공통 Playground는 `/examples/widget/basic/react`, `/examples/widget/basic/vue`로 진입한다. 예제 메뉴·언어·코드 패널을 공유하고 React/Vue 탭은 초기화된 독립 renderer로 전환한다. 같은 예제는 초기 위젯·배치·컬럼·셀 높이·주요 옵션을 통일한다. API 상세 표도 선택한 프레임워크의 콜백 또는 emit/slot 표기를 사용한다. 기존 React 예제 링크는 유지한다.
 

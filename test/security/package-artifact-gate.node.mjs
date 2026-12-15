@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { join, posix } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -103,4 +103,33 @@ test('fails closed when the package license is missing from the artifact', () =>
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test('ships the product guide set and resolves relative links inside the npm package', () => {
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--ignore-scripts', '--json'], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  const paths = new Set(pack.files.map(({ path }) => path));
+  const expected = [
+    'README.md', 'CHANGELOG.md', 'docs/README.md',
+    'docs/03-component-api-draft.md',
+    'docs/assets/README.md',
+    ...readdirSync(join(root, 'docs/assets')).filter((name) => name.endsWith('.gif'))
+      .map((name) => `docs/assets/${name}`),
+    ...['ko', 'user'].flatMap((lang) => readdirSync(join(root, 'docs', lang))
+      .filter((name) => name.endsWith('.md')).map((name) => `docs/${lang}/${name}`)),
+  ];
+  for (const file of expected) {
+    assert.ok(paths.has(file), `missing package file: ${file}`);
+    if (!file.endsWith('.md')) continue;
+    const markdown = readFileSync(join(root, file), 'utf8');
+    for (const [, href] of markdown.matchAll(/\]\(([^)]+)\)/g)) {
+      const [target] = href.split(/[?#]/);
+      if (!target || /^[a-z]+:/i.test(target)) continue;
+      const resolved = posix.join(posix.dirname(file), target);
+      assert.ok(paths.has(resolved), `${file} links outside the package: ${href}`);
+    }
+  }
+  assert.deepEqual([...paths].filter((path) => path.startsWith('docs/')).sort(),
+    expected.filter((path) => path.startsWith('docs/')).sort());
 });
