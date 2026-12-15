@@ -21,7 +21,7 @@ verification stages. Keep every role at or below high reasoning.
 
 The orchestrator compares returned changes and evidence with the assigned scope.
 Reviewers and integration reviewers remain read-only; route authorized fixes to
-the owning worker/debugger or handle them within the orchestrator's scope. Reuse
+the lead that owns the implementation, or to the worker for its own documents. Reuse
 existing approval instead of adding a review-to-fix approval stage.
 
 Apply the Contract's retry rules to the affected check. Product defects require

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "source": "comins-governance",
-  "contractVersion": "v1.12",
-  "sourceRevision": "68309e2d27d4727ee3727a651343963766ff067e",
+  "contractVersion": "v1.15",
+  "sourceRevision": "a99546f67334657e9d1142c93e6c9d5f54ff5e95",
   "sourceState": "checkout-profile",
   "files": [
     {
@@ -11,11 +11,11 @@
     },
     {
       "file": ".codex/agents/comins_debugger.toml",
-      "sha256": "2198805b89a75f024cccf00da8d147d870abac15f198f44f538a35938ae4dc67"
+      "sha256": "e1b7831b8a2ac46775701047162fe0339eeb285826661762c702125726c4b084"
     },
     {
       "file": ".codex/agents/comins_explorer.toml",
-      "sha256": "cbea9eb8fe980da1e0f97ed7eca0b3f1c040120942b9eaa1290b245fee7f2f96"
+      "sha256": "7c2b9fe57f83d41cf0336c2722c6d02263515ef20013b62e7e633cfc84c6fc68"
     },
     {
       "file": ".codex/agents/comins_integrator.toml",
@@ -23,35 +23,35 @@
     },
     {
       "file": ".codex/agents/comins_operator.toml",
-      "sha256": "2a8f7af08e35385f4c8e979e6dc89716e5304eaef3f48a35f453681ad091294b"
+      "sha256": "fae21c5b939b7a79c7e61cb755818cdb2b8b3ff579ff081183c2245ff55e2d22"
     },
     {
       "file": ".codex/agents/comins_orchestrator.toml",
-      "sha256": "93ffb64209aa61c8fa9cd53c8ff93111398c2a3b3c966b7ae13adc68f02d809f"
+      "sha256": "9565b97daef5f1ea969df2b94bfcd568b4310a54f5f1403cc17ae267f3b461c6"
     },
     {
       "file": ".codex/agents/comins_planner.toml",
-      "sha256": "e5e1b9e1370b95051cfaaceb91e4a889df3c8a55772c4ec1e27de415aa37ccf4"
+      "sha256": "077764b2c36e39232c746cfbe498d2d3af80e6b767d16cda36c7b2137f98d221"
     },
     {
       "file": ".codex/agents/comins_reviewer.toml",
-      "sha256": "9a763ac56674afc55397ce72f442693d7fc2cb07b20543567bc59d8044d5f287"
+      "sha256": "5dec316993d911372ed581a9134a76fc37c29f169cad2084de2d297deca6a636"
     },
     {
       "file": ".codex/agents/comins_verifier.toml",
-      "sha256": "2bc0655cc511a76bc5c9968df29419c499eaf78980530387de03ea3e6935e8a7"
+      "sha256": "7f25ec0fdd90275961df033930dd56e306883dc8736fc569108ebcd3c270714f"
     },
     {
       "file": ".codex/agents/comins_worker.toml",
-      "sha256": "f920af4dd54e76172068e4b67c33ab02abd42a1f66f1303e0cb1d17ff8a8ceb3"
+      "sha256": "ef7c4b9130c37356e7aa885e6f72057bfb120fa03ae26f0705ec403d3f76e6c0"
     },
     {
       "file": ".codex/agent-roles.md",
-      "sha256": "894ca55f78227650b97ac07fcdbdf88fd86bf68f0d472e19969287bf40a0be67"
+      "sha256": "1c0a761ae6827b018408a9c13e8ebb47fd4f12de69b4330d5cd6d9d2cf99542c"
     },
     {
       "file": ".codex/agent-handoff.md",
-      "sha256": "23a74b0746d9417cb1d8f923667d32eff400201c210396e3f1723beb04ac1c81"
+      "sha256": "24ff5a9a2ace0e9fd738b11062795e6542763c32cb3ccdf241f268d56d411b80"
     }
   ],
   "activation": "requires repository trust and a fresh supported session; not runtime verified"
