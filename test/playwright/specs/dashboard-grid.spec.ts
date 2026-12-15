@@ -328,12 +328,27 @@ async function dragWidgetWithDomEvents(widget: Locator, deltaX: number, deltaY: 
 
 async function startWidgetResize(page: Page, widget: Locator) {
   await waitForWidgetGridEngine(widget);
-  await widget.evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
-  await widget.hover();
   const handle = widget.locator(":scope > .ui-resizable-se");
-  // A hidden auto-hide handle cannot receive mousedown. Require the actual
-  // handle instead of falling back to a non-interactive widget corner.
-  await expect(handle).toBeVisible();
+  // Scrolling can fire mouseout and hide an auto-hide handle. Finish scrolling
+  // before entering the widget and check the real hit target before mousedown.
+  await expect.poll(async () => {
+    const point = await widget.evaluate(async element => {
+      element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      window.scrollBy({ top: element.getBoundingClientRect().bottom - window.innerHeight / 2, behavior: "instant" });
+      await new Promise(requestAnimationFrame);
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.bottom - 12 };
+    });
+    await page.mouse.move(point.x, point.y);
+    if (!await handle.isVisible()) return false;
+    return handle.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      return y + 130 < window.innerHeight && element.contains(document.elementFromPoint(x, y));
+    });
+  }).toBe(true);
+  await handle.hover();
   const handleBox = await handle.boundingBox();
   if (!handleBox) throw new Error("Resize handle geometry is unavailable");
   const startX = handleBox.x + handleBox.width / 2;
@@ -629,8 +644,12 @@ test("uses the active responsive column in DOM, snapshots, and atomic React stat
 
 test("orders drag lifecycle callbacks after the committed layout", { tag: "@firefox-parity" }, async ({ page }) => {
   await page.goto("/readme-demo");
-  await page.evaluate(() => window.__cominsReadmeDemo?.resetInteractionEvents());
   const overview = page.getByTestId("dashboard-widget-overview");
+  await expect.poll(() => overview.evaluate(element => {
+    const draggable = (element as HTMLElement & { ddElement?: { ddDraggable?: { disabled?: boolean } } }).ddElement?.ddDraggable;
+    return Boolean(draggable && !draggable.disabled);
+  })).toBe(true);
+  await page.evaluate(() => window.__cominsReadmeDemo?.resetInteractionEvents());
   const title = overview.locator(".comins-grid-layout-widget__title");
   const titleBox = await title.boundingBox();
   if (!titleBox) {
@@ -1076,7 +1095,14 @@ test("preserves independent controlled caches when columns change during a resiz
   await expect.poll(() => readGridEngineColumn(grid)).toBe(12);
   await expect.poll(() => readDashboardLayouts(page)).toEqual(targetTwelve);
 
-  await page.getByRole("button", { name: "전체 상태 저장" }).click();
+  // GridStack commits the attributes before its CSS transitions finish.
+  // The shrinking scroll range can move the save button during a real click.
+  await expect.poll(() => grid.evaluate(element => element.getAnimations({ subtree: true })
+    .filter(animation => animation instanceof CSSTransition && animation.playState === "running").length)).toBe(0);
+  const saveState = page.getByRole("button", { name: "전체 상태 저장" });
+  await saveState.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await saveState.click();
+  await expect(stateEditor).toHaveValue(/layoutsByColumn/);
   const restoredState = JSON.parse(await stateEditor.inputValue()) as {
     layoutsByColumn: Record<string, { widgets: IdentifiedWidgetLayout[] }>;
   };

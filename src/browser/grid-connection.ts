@@ -32,7 +32,13 @@ export function createDashboardGridConnection<TData>(
       void (async () => {
         const { createDashboardGridAdapter } = await loadAdapter();
         if (generation !== activeGeneration || !element.isConnected || !latestOptions) return;
-        adapter = createDashboardGridAdapter(element, latestOptions);
+        const created = createDashboardGridAdapter(element, latestOptions);
+        // Initial commit callbacks may synchronously disconnect or reconnect.
+        if (generation !== activeGeneration || !element.isConnected) {
+          created?.destroy();
+          return;
+        }
+        adapter = created;
         if (!adapter) console.error("Failed to initialize comins-grid-layout adapter.");
       })().catch(() => {
         if (generation === activeGeneration) console.error("Failed to initialize comins-grid-layout adapter.");

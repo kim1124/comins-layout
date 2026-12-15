@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { GridItemHTMLElement } from "gridstack";
 import { liveExamples } from "../../../example/src/docs/live-examples";
 import { exampleCatalog } from "../../../example/src/shared/example-catalog";
 
@@ -153,7 +154,19 @@ test("content-sized widgets keep the resize handle on the painted card @firefox-
 test("content example grows and shrinks React and engine heights without hiding manual resizing", async ({ page }) => {
   await page.goto("/examples/advanced/size-to-content");
   const widget = page.locator(".grid-stack-item").first();
-  await expect.poll(() => widget.evaluate(element => element.getAttribute("gs-h") === element.getAttribute("data-layout-h"))).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  // Matching attributes also occurs before the lazy engine's first content
+  // measurement. Require the measured content height, engine and owner to agree.
+  await expect.poll(() => widget.evaluate(element => {
+    const node = (element as GridItemHTMLElement).gridstackNode;
+    const area = element.querySelector<HTMLElement>(".grid-stack-item-content");
+    const child = area?.firstElementChild;
+    const cell = node?.grid?.getCellHeight(true);
+    if (!node || !area || !child || !cell || !node.grid?.opts.sizeToContent) return false;
+    const measured = Math.ceil((child.getBoundingClientRect().height + element.clientHeight - area.clientHeight) / cell);
+    return node.h === measured && Number(element.getAttribute("gs-h")) === measured
+      && Number(element.getAttribute("data-layout-h")) === measured;
+  })).toBe(true);
   const initial = Number(await widget.getAttribute("data-layout-h"));
   for (let index = 0; index < 5; index++) await page.getByRole("button", { name: "내용 추가", exact: true }).click();
   await expect.poll(async () => Number(await widget.getAttribute("data-layout-h"))).toBeGreaterThan(initial);

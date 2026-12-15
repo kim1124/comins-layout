@@ -59,6 +59,10 @@ test("README External Drop scene delegates deletion to controlled consumer state
   await page.goto("/readme-demo?feature=external-drop");
   await expect(page.getByRole("heading", { name: "External HTML Drop Target" })).toBeVisible();
   const widget = page.getByTestId("dashboard-widget-drop-alerts");
+  await expect.poll(() => widget.evaluate(element => {
+    const draggable = (element as HTMLElement & { ddElement?: { ddDraggable?: { disabled?: boolean } } }).ddElement?.ddDraggable;
+    return Boolean(draggable && !draggable.disabled);
+  })).toBe(true);
   await dragToTarget(page, widget.locator(".comins-grid-layout-widget__title"), page.getByTestId("readme-drop-trash"));
   await expect(widget).toHaveCount(0);
   await expect(page.getByRole("status", { name: "External drop status" })).toHaveText("Removed drop-alerts from controlled state");

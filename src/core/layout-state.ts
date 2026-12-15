@@ -20,6 +20,11 @@ type DashboardLayoutStateInput<TData> =
 export function createDashboardLayoutState<TData = unknown>(
   snapshot: DashboardLayoutStateInput<TData>,
 ): DashboardLayoutState<TData> {
+  const ids = new Set<DashboardWidgetId>();
+  for (const widget of snapshot.widgets) {
+    if (ids.has(widget.id)) throw new RangeError("Duplicate dashboard widget ID.");
+    ids.add(widget.id);
+  }
   const columns = clampDashboardColumnCount(snapshot.columns);
   const widgets: DashboardWidget<TData>[] = snapshot.widgets.map((widget): DashboardWidget<TData> =>
     "layout" in widget
@@ -316,7 +321,7 @@ export function restoreDashboardWidget<TData>(
     return state;
   }
 
-  const previous = state.previousLayouts[id];
+  const previous = Object.hasOwn(state.previousLayouts, id) ? state.previousLayouts[id] : undefined;
   const { [id]: _restored, ...previousLayouts } = state.previousLayouts;
 
   return withActiveColumnSnapshot({
@@ -726,7 +731,11 @@ function placeLayoutInFirstAvailableSpace(
 ): DashboardWidgetLayout {
   const { w, h } = layout;
 
-  for (let y = 0; ; y += 1) {
+  // The earliest free row is zero or the bottom edge of an existing widget.
+  // Enumerating those edges also bounds work when a widget is extremely tall.
+  const rows = [...new Set([0, ...layouts.map((item) => item.y + item.h)])]
+    .filter(Number.isFinite).sort((left, right) => left - right);
+  for (const y of rows) {
     for (let x = 0; x <= columns - w; x += 1) {
       const candidate = { ...layout, x, y, w, h };
       const overlaps = layouts.some((item) => layoutsOverlap(candidate, item));
@@ -735,6 +744,7 @@ function placeLayoutInFirstAvailableSpace(
       }
     }
   }
+  throw new RangeError("Dashboard layout exceeds the finite coordinate range.");
 }
 
 function layoutsOverlap(left: DashboardWidgetLayout, right: DashboardWidgetLayout): boolean {
@@ -749,6 +759,9 @@ function normalizeWidget<TData>(widget: DashboardWidget<TData>, columns = 12): D
 }
 
 function normalizeLayout(layout: DashboardWidgetLayout, columns: number): DashboardWidgetLayout {
+  if (![layout.x, layout.y, layout.w, layout.h].every(Number.isFinite)) {
+    throw new RangeError("Dashboard layout coordinates and dimensions must be finite numbers.");
+  }
   const w = Math.max(1, Math.min(Math.round(layout.w), columns));
   const x = Math.max(0, Math.min(Math.round(layout.x), columns - w));
 
@@ -790,7 +803,7 @@ function rememberPreviousLayout<TData>(
   state: DashboardLayoutState<TData>,
   widget: DashboardWidget<TData>,
 ): Record<DashboardWidgetId, DashboardWidgetLayout | undefined> {
-  if (state.previousLayouts[widget.id]) {
+  if (Object.hasOwn(state.previousLayouts, widget.id) && state.previousLayouts[widget.id]) {
     return state.previousLayouts;
   }
 

@@ -1,4 +1,4 @@
-import { GridStack } from "gridstack";
+import { GridStack, GridStackEngine } from "gridstack";
 import type {
   CompactOptions,
   GridItemHTMLElement,
@@ -314,8 +314,13 @@ export function createDashboardGridAdapter<TData>(
     item.style.removeProperty("left");
     item.style.removeProperty("right");
   });
+  const bounded = options.engineOptions?.maxRow;
   const grid = GridStack.init(
-    mapDashboardGridOptions(initializationOptions, adapterOptionOverrides(initializationOptions)),
+    { ...mapDashboardGridOptions(initializationOptions, adapterOptionOverrides(initializationOptions)),
+      // Register a validated bounded layout explicitly; auto-scanning caller
+      // attributes can already recurse before the adapter gets control.
+      ...(bounded ? { auto: false } : {}),
+    },
     element,
   );
   if (!grid) {
@@ -323,8 +328,43 @@ export function createDashboardGridAdapter<TData>(
   }
   detachControlledDashboardGridOwner(grid);
   const registeredItems = new Map<string, GridItemHTMLElement>();
+  const rejectedItems = new Map<HTMLElement, { hidden: string | null; display: string; priority: string; style: string | null; isolatedStyle: string | null }>();
+  const restoreRejectedItems = () => {
+    rejectedItems.forEach((original, item) => {
+      if (original.hidden === null) item.removeAttribute("hidden");
+      else item.setAttribute("hidden", original.hidden);
+      if (item.getAttribute("style") === original.isolatedStyle) {
+        if (original.style === null) item.removeAttribute("style");
+        else item.setAttribute("style", original.style);
+      } else {
+        if (original.display) item.style.setProperty("display", original.display, original.priority);
+        else item.style.removeProperty("display");
+        if (original.style === null && !item.style.length) item.removeAttribute("style");
+      }
+    });
+    rejectedItems.clear();
+  };
+  const isolateRejectedItems = () => {
+    restoreRejectedItems();
+    const accepted = new Set(grid.engine.nodes.map(node => node.el));
+    element.querySelectorAll<HTMLElement>(":scope > .grid-stack-item").forEach(item => {
+      if (accepted.has(item)) return;
+      rejectedItems.set(item, { hidden: item.getAttribute("hidden"), display: item.style.getPropertyValue("display"),
+        priority: item.style.getPropertyPriority("display"), style: item.getAttribute("style"), isolatedStyle: null });
+      item.setAttribute("hidden", "");
+      item.style.setProperty("display", "none", "important");
+      rejectedItems.get(item)!.isolatedStyle = item.getAttribute("style");
+    });
+    // Frameworks may render requested gs-* before sync. Reassert the accepted
+    // engine geometry without deleting or recreating caller-owned elements.
+    grid.engine.nodes.forEach(node => {
+      if (!node.el) return;
+      for (const key of ["x", "y", "w", "h"] as const) node.el.setAttribute(`gs-${key}`, String(node[key] ?? (key === "w" || key === "h" ? 1 : 0)));
+    });
+  };
   const registeredTransferSources = new Map<string, { element: HTMLElement; dispose: () => void }>();
   let appliedOptions = options;
+  let hasAppliedLayout = false;
   let destroyed = false;
   let isInteracting = false;
   let isSyncingControlledState = false;
@@ -349,9 +389,11 @@ export function createDashboardGridAdapter<TData>(
   let lastObservedColumns = clampDashboardColumnCount(options.columns ?? grid.getColumn());
 
   let lastCommittedLayout: DashboardLayoutSnapshot | undefined;
+  let lastRejectedBoundedLayout: { maxRow: number; snapshot: DashboardLayoutSnapshot } | undefined;
 
   const commitLayout = () => {
     const snapshot = readDashboardLayoutSnapshot(grid, grid.getColumn());
+    if (!hasAppliedLayout) return snapshot;
     const controlledColumns = clampDashboardColumnCount(currentOptions.columns ?? 12);
     if (!currentOptions.responsive && snapshot.columns !== controlledColumns) {
       return snapshot;
@@ -559,6 +601,34 @@ export function createDashboardGridAdapter<TData>(
       });
       return;
     }
+    const maxRow = nextOptions.engineOptions?.maxRow;
+    const previousResponsive = mapDashboardGridOptions(previousOptions).columnOpts;
+    const nextResponsive = mapDashboardGridOptions(nextOptions).columnOpts;
+    const effectiveColumns = nextOptions.responsive
+      ? resolveResponsiveColumns(element, sameMappedValue(previousResponsive, nextResponsive) ? grid.opts.columnOpts : nextResponsive, grid.getColumn())
+      : clampDashboardColumnCount(nextOptions.columns ?? 12);
+    const prepared = maxRow ? prepareBoundedDashboardWidgets(nextOptions.widgets, effectiveColumns, maxRow) : nextOptions.widgets;
+    if (!prepared) {
+      // Reject the transaction before touching the engine or caller-owned DOM.
+      // Keep the previous options operational while notifying the latest owner.
+      const rejected = { columns: effectiveColumns,
+        widgets: nextOptions.widgets.map(widget => ({ ...widget.layout })) };
+      currentOptions = previousOptions;
+      isolateRejectedItems();
+      if (lastRejectedBoundedLayout && lastRejectedBoundedLayout.maxRow === maxRow
+        && sameDashboardLayoutSnapshot(lastRejectedBoundedLayout.snapshot, rejected)) return;
+      // Set the guard before callbacks: an owner may synchronously re-submit
+      // the same rejected props, or do so again on the next render.
+      lastRejectedBoundedLayout = { maxRow: maxRow!, snapshot: rejected };
+      const snapshot = readDashboardLayoutSnapshot(grid, grid.getColumn());
+      console.warn("comins-grid-layout: rejected bounded layout; no supported placement within maxRow.");
+      if (!hasAppliedLayout) return;
+      snapshot.widgets.forEach(layout => nextOptions.onWidgetLayoutChange?.(layout.id, layout));
+      nextOptions.onLayoutCommit?.(snapshot);
+      return;
+    }
+    lastRejectedBoundedLayout = undefined;
+    restoreRejectedItems();
     isSyncingControlledState = true;
     try {
       if (previousOptions.columns !== nextOptions.columns) {
@@ -571,13 +641,24 @@ export function createDashboardGridAdapter<TData>(
       // Float value captured when its batch opens.
       applyRuntimeEngineOptions(previousOptions, nextOptions);
       grid.batchUpdate();
-      syncGridWidgets(grid, element, registeredItems, nextOptions.widgets, nextOptions);
+      // Even a valid final layout can pass through colliding intermediate
+      // coordinates in GridStack 13 load(). Its bounded collision recursion is
+      // unsafe there. Preflight has validated the final geometry, so apply it
+      // with the engine bound disabled and restore that bound before emitting.
+      const engineMaxRow = grid.engine.maxRow;
+      if (maxRow) grid.engine.maxRow = 0;
+      try {
+        syncGridWidgets(grid, element, registeredItems, prepared, nextOptions);
+      } finally {
+        grid.engine.maxRow = engineMaxRow;
+      }
       syncTransferSourceRegistry();
     } finally {
       grid.batchUpdate(false);
       isSyncingControlledState = false;
     }
     appliedOptions = nextOptions;
+    hasAppliedLayout = true;
     const controlled = {
       columns: clampDashboardColumnCount(nextOptions.columns ?? 12),
       widgets: nextOptions.widgets.map((widget) => widget.layout),
@@ -1086,6 +1167,8 @@ export function createDashboardGridAdapter<TData>(
     commit: commitLayout,
     destroy() {
       destroyed = true;
+      restoreRejectedItems();
+      lastRejectedBoundedLayout = undefined;
       rejectedTransferTargets.clear();
       clearCopyPreview();
       detachInteractionGuards();
@@ -1112,7 +1195,14 @@ export function createDashboardGridAdapter<TData>(
     },
   };
 
-  adapter.sync(options);
+  try {
+    adapter.sync(options);
+  } catch (error) {
+    // A synchronous initial commit may disconnect its owner and throw before
+    // the connection can receive this adapter. Preserve the original failure.
+    try { adapter.destroy(); } catch { /* Cleanup must not replace the cause. */ }
+    throw error;
+  }
 
   return adapter;
 }
@@ -1137,7 +1227,10 @@ export function toGridStackWidget<TData>(
   const widgetOptions = mapDashboardWidgetOptions(widget, options);
 
   return {
-    ...widget.layout,
+    x: widget.layout.x,
+    y: widget.layout.y,
+    w: widget.layout.w,
+    h: widget.layout.h,
     minW: widget.layout.minW,
     minH: widget.layout.minH,
     maxW: widget.layout.maxW,
@@ -1160,7 +1253,7 @@ export function readDashboardLayoutSnapshot(grid: GridStack, columns: number): D
         x: item.x ?? 0,
         y: item.y ?? 0,
         // GridStack omits dimensions equal to their configured minimum.
-        w: item.w ?? item.minW ?? 1,
+        w: Math.min(activeColumns, item.w ?? item.minW ?? 1),
         h: item.h ?? item.minH ?? 1,
         minW: item.minW,
         minH: item.minH,
@@ -1226,4 +1319,75 @@ function syncGridWidgets<TData>(
       grid.batchUpdate(false);
     }
   }
+}
+
+export function prepareBoundedDashboardWidgets<TData>(
+  widgets: DashboardWidget<TData>[], columns: number, maxRow: number,
+): DashboardWidget<TData>[] | undefined {
+  const column = clampDashboardColumnCount(columns);
+  if (new Set(widgets.map(widget => widget.id)).size !== widgets.length) return undefined;
+  const normalizer = new GridStackEngine({ column });
+  const normalized = widgets.map(widget => {
+    const node = normalizer.prepareNode(toGridStackWidget(widget, {}));
+    return { ...widget, layout: { ...widget.layout, x: node.x!, y: node.y!, w: node.w!, h: node.h! } };
+  });
+  const place = (priority: "height" | "height-width" | "width-height"): DashboardWidget<TData>[] | undefined => {
+    // Each attempt starts from the same normalized input, including coordinates
+    // changed by a failed first attempt. Return the consumer's original order.
+    const candidates = normalized.map(widget => ({ ...widget, layout: { ...widget.layout } }));
+    const occupied: Array<Array<{ y: number; bottom: number }>> = Array.from({ length: column }, () => []);
+    const rows = new Set([0]);
+    const isFree = (layout: DashboardWidgetLayout, x: number, y: number) => {
+      if (x < 0 || x + layout.w > column || y < 0 || y + layout.h > maxRow) return false;
+      for (let c = x; c < x + layout.w; c++) {
+        if (occupied[c]!.some(item => y < item.bottom && y + layout.h > item.y)) return false;
+      }
+      return true;
+    };
+    // Lock requested positions before ordering movable widgets by size.
+    const ordered = [...candidates].sort((a, b) => Number(Boolean(b.locked)) - Number(Boolean(a.locked))
+      || (priority === "width-height" ? b.layout.w - a.layout.w : 0)
+      || b.layout.h - a.layout.h
+      || (priority === "height-width" ? b.layout.w - a.layout.w : 0)
+      || a.layout.y - b.layout.y || a.layout.x - b.layout.x);
+    for (const widget of ordered) {
+      const layout = widget.layout;
+      if (![layout.x, layout.y, layout.w, layout.h].every(Number.isInteger)
+        || layout.w < 1 || layout.h < 1 || layout.w > column || layout.h > maxRow) return undefined;
+      if (!isFree(layout, layout.x, layout.y)) {
+        if (widget.locked) return undefined;
+        let found = false;
+        for (const y of [...rows].sort((a, b) => a - b)) {
+          const xs = [layout.x, ...Array.from({ length: column - layout.w + 1 }, (_, x) => x)];
+          for (const x of xs) {
+            if (!isFree(layout, x, y)) continue;
+            layout.x = x; layout.y = y; found = true; break;
+          }
+          if (found) break;
+        }
+        if (!found) return undefined;
+      }
+      const interval = { y: layout.y, bottom: layout.y + layout.h };
+      for (let c = layout.x; c < layout.x + layout.w; c++) occupied[c]!.push(interval);
+      rows.add(interval.bottom);
+    }
+    return candidates;
+  };
+  // A tall, narrow widget in the middle can split the only usable row.
+  // Retry by width only after preserving both height-first placements.
+  return place("height") ?? place("height-width") ?? place("width-height");
+}
+
+function resolveResponsiveColumns(element: HTMLElement, responsive: GridStackOptions["columnOpts"], current: number) {
+  if (!responsive || (!responsive.columnWidth && !responsive.breakpoints?.length)) return clampDashboardColumnCount(current);
+  // Match GridStack 13's checkDynamicColumn before updateOptions mutates it.
+  const width = responsive.breakpointForWindow ? window.innerWidth
+    : element.clientWidth || element.parentElement?.clientWidth || window.innerWidth;
+  if (responsive.columnWidth) return clampDashboardColumnCount(Math.min(Math.round(width / responsive.columnWidth) || 1, responsive.columnMax ?? 12));
+  let columns = responsive.columnMax ?? 12;
+  for (const breakpoint of responsive.breakpoints ?? []) {
+    if (!(width <= (breakpoint.w ?? NaN))) break;
+    columns = breakpoint.c || current;
+  }
+  return clampDashboardColumnCount(columns);
 }
