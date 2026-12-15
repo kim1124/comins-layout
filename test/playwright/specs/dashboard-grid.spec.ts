@@ -329,32 +329,32 @@ async function dragWidgetWithDomEvents(widget: Locator, deltaX: number, deltaY: 
 async function startWidgetResize(page: Page, widget: Locator) {
   await waitForWidgetGridEngine(widget);
   const handle = widget.locator(":scope > .ui-resizable-se");
-  // Scrolling can fire mouseout and hide an auto-hide handle. Finish scrolling
-  // before entering the widget and check the real hit target before mousedown.
+  // A locator hover can scroll the handle back to the bottom of Firefox's
+  // viewport. Check the actual pointer target and room for the gesture last.
+  let startX = 0;
+  let startY = 0;
   await expect.poll(async () => {
     const point = await widget.evaluate(async element => {
+      if (element.getAnimations().some(animation =>
+        animation instanceof CSSTransition && animation.playState === "running")) return null;
       element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
       window.scrollBy({ top: element.getBoundingClientRect().bottom - window.innerHeight / 2, behavior: "instant" });
       await new Promise(requestAnimationFrame);
       const box = element.getBoundingClientRect();
       return { x: box.x + box.width / 2, y: box.bottom - 12 };
     });
+    if (!point) return false;
     await page.mouse.move(point.x, point.y);
     if (!await handle.isVisible()) return false;
-    return handle.evaluate(element => {
-      const box = element.getBoundingClientRect();
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 2;
-      return y + 130 < window.innerHeight && element.contains(document.elementFromPoint(x, y));
-    });
+    const box = await handle.boundingBox();
+    if (!box) return false;
+    startX = box.x + box.width / 2;
+    startY = box.y + box.height / 2;
+    await page.mouse.move(startX, startY);
+    return handle.evaluate((element, { x, y }) =>
+      x + 180 < window.innerWidth && y + 130 < window.innerHeight &&
+      element.contains(document.elementFromPoint(x, y)), { x: startX, y: startY });
   }).toBe(true);
-  await handle.hover();
-  const handleBox = await handle.boundingBox();
-  if (!handleBox) throw new Error("Resize handle geometry is unavailable");
-  const startX = handleBox.x + handleBox.width / 2;
-  const startY = handleBox.y + handleBox.height / 2;
-
-  await page.mouse.move(startX, startY);
   await page.mouse.down();
 
   return { startX, startY };
@@ -1131,6 +1131,7 @@ test("finalizes widget resize when the pointer leaves the browser boundary", { t
   try {
     const { startX, startY } = await startWidgetResize(page, sales);
     await page.mouse.move(startX + 140, startY + 110, { steps: 8 });
+    await expect.poll(async () => (await readWidgetInteractionState(sales)).isResizing).toBe(true);
 
     await page.getByLabel("컬럼 선택").evaluate((element) => {
       const select = element as HTMLSelectElement;
