@@ -27,7 +27,7 @@ Built-in action buttons are keyboard-operable and use the widget title plus `act
 
 ## Supported and unsupported boundaries
 
-- React and React DOM `>=18 <20` are peer dependencies. Type declarations are included.
+- React and React DOM `>=18 <20` and Vue `>=3.5 <4` are optional peer dependencies. Type declarations are included.
 - Desktop Chrome is automated; representative Firefox and mobile Chromium touch scenarios are covered. Branded Edge and Safari are not directly certified and require consumer validation.
 - SSR frameworks require a client boundary. There are no Next.js-only APIs.
 - Explicit nested `DashboardGrid` composition is supported. Native dynamic GridStack sub-grid ownership is not.
