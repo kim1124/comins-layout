@@ -23,6 +23,7 @@ type DashboardGridProps<TWidgetData = unknown> = {
   refreshKey?: number;
   showControls?: boolean;
   lazyRenderWidget?: boolean;
+  titleDoubleClickAction?: "fill" | "none";
   actionLabels?: Partial<DashboardWidgetActionLabels>;
   renderWidgetActions?: (widget: DashboardWidget<TWidgetData>) => React.ReactNode;
   onColumnsChange?: (columns: DashboardColumnCount) => void;
@@ -40,7 +41,9 @@ type DashboardGridProps<TWidgetData = unknown> = {
   onBeforeTitleDoubleClick?: (event: DashboardWidgetInteractionEvent) => void;
   onTitleDoubleClick?: (event: DashboardWidgetInteractionEvent) => void;
   onAfterTitleDoubleClick?: (event: DashboardWidgetInteractionEvent) => void;
+  /** @deprecated Compatibility type only; never called by DashboardGrid. */
   onMaximizeWidget?: (id: string) => void;
+  /** @deprecated Compatibility type only; never called by DashboardGrid. */
   onMinimizeWidget?: (id: string) => void;
   onRestoreWidget?: (id: string) => void;
   onRemoveWidget?: (id: string) => void;

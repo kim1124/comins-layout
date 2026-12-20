@@ -63,4 +63,4 @@ Playground: `/examples/layout/basic`, `/examples/layout/lock`, and `/examples/wi
 
 Vue uses the same prop (`title-double-click-action="none"` in templates) and commits through `@layout-commit="commands.applyLayoutSnapshot"`.
 
-Example: `/examples/widget/resize/react`, `/examples/widget/resize/vue`. Core uses `resizeDashboardWidget(state, id, { w, h })`. `onMaximizeWidget` and `onMinimizeWidget` remain deprecated compatibility types but are not called by default buttons.
+Example: `/examples/widget/resize/react`, `/examples/widget/resize/vue`. Core uses `resizeDashboardWidget(state, id, { w, h })`. `onMaximizeWidget` and `onMinimizeWidget` remain only as deprecated compatibility types and are never called by the component.

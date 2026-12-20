@@ -21,7 +21,7 @@ Local container에서 `--comins-grid-layout-accent`, `--comins-grid-layout-borde
 
 ## 지원 경계
 
-- React/React DOM `>=18 <20` peer dependency, TypeScript declaration 제공
+- React/React DOM `>=18 <20` 또는 Vue `>=3.5 <4` 선택적 peer dependency, TypeScript declaration 제공
 - Desktop Chrome 자동화, 대표 Firefox 및 mobile Chromium touch 시나리오 검증
 - Branded Edge와 Safari 직접 인증 없음: 소비자 별도 검증 필요
 - SSR은 client boundary 필요, Next.js 전용 API 없음

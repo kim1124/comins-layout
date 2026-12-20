@@ -71,12 +71,13 @@ Composable 대신 소비자가 직접 관리하는 `ref`/`reactive` 배열·옵�
 | `onLayoutCommit(snapshot)` | `@layout-commit="commands.applyLayoutSnapshot"` |
 | `onWidgetLayoutChange(id, layout)` | 인수 2개를 받는 `@widget-layout-change` |
 | `onColumnsChange(columns)` | `@columns-change="commands.setColumns"` |
-| `onMaximizeWidget` / `onMinimizeWidget` / `onRestoreWidget` / `onRemoveWidget` | `@maximize-widget` / `@minimize-widget` / `@restore-widget` / `@remove-widget` |
+| `onRestoreWidget` / `onRemoveWidget` | `@restore-widget` / `@remove-widget` |
+| `onMaximizeWidget` / `onMinimizeWidget` (deprecated, 호출되지 않음) | `@maximize-widget` / `@minimize-widget` (deprecated, 발생하지 않음) |
 | `onWidgetDropRequest(request)` | `@widget-drop-request` — 허용된 전송 결과를 양쪽 상태에 적용 |
 | `onWidgetExternalDrop(event)` | `@widget-external-drop` — 소비자가 삭제 여부 결정 |
 | `onWidgetResizeFrame(event)` | `@widget-resize-frame` — 스케줄된 콘텐츠 크기 알림 |
 
-그 외 emit은 `beforeMove`, `move`, `afterMove`, `beforeResize`, `resize`, `afterResize`, `beforeTitleDoubleClick`, `titleDoubleClick`, `afterTitleDoubleClick`이다. 템플릿에서는 `@after-resize`와 같은 kebab-case를 쓴다. 이벤트는 알림이며 취소·권한 veto가 아니다. 공통 props는 기존 의미를 유지한다: `widgets`, `columns`, `editable`, `movable`, `resizable`, `engineOptions`, `responsive`, `externalDropTargets`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `refreshKey`, `showControls`, `lazyRenderWidget`, `actionLabels`.
+그 외 emit은 `beforeMove`, `move`, `afterMove`, `beforeResize`, `resize`, `afterResize`, `beforeTitleDoubleClick`, `titleDoubleClick`, `afterTitleDoubleClick`이다. 템플릿에서는 `@after-resize`와 같은 kebab-case를 쓴다. 이벤트는 알림이며 취소·권한 veto가 아니다. 공통 props는 기존 의미를 유지한다: `widgets`, `columns`, `editable`, `movable`, `resizable`, `engineOptions`, `responsive`, `externalDropTargets`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `refreshKey`, `showControls`, `lazyRenderWidget`, `actionLabels`, `titleDoubleClickAction`. maximize/minimize 이벤트는 deprecated 호환 타입으로만 남아 있으며 컴포넌트가 발생시키지 않는다. 크기 변경 액션은 `resizeWidget`으로 직접 만든다.
 
 ## 수명주기와 고급 기능
 

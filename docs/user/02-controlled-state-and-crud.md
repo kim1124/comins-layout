@@ -45,7 +45,7 @@ Do not use raw GridStack add/remove methods for React content. Raw engine CRUD c
 
 Playground: `/examples/widget/manage`.
 
-In 0.2.3, the adapter applies controlled geometry as one layout while retaining widget DOM. Packing after removal or Float changes can correct the requested coordinates; connect `onLayoutCommit` to `applyLayoutSnapshot` so those corrections reach React state. The pure commands themselves do not measure browser geometry.
+Since 0.2.3, the adapter applies controlled geometry as one layout while retaining widget DOM. Packing after removal or Float changes can correct the requested coordinates; connect `onLayoutCommit` to `applyLayoutSnapshot` so those corrections reach React state. The pure commands themselves do not measure browser geometry.
 
 ## Widget model
 

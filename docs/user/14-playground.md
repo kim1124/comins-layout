@@ -49,7 +49,7 @@ In Mobile Touch, containers up to 640px use 3 columns so each initial widget has
 
 The shell follows Comins Sortable: shared header/sidebar, example intro and API chips, underline framework tabs, right-aligned controls, and separate live workspace/source cards. Panel spacing and alignment remain the same when switching React/Vue; widget-specific controls follow Grid Layout features.
 
-Open `/examples/widget/basic/react` or `/examples/widget/basic/vue`. Choose a feature in the sidebar and switch its native renderer with React/Vue tabs. Initial geometry, columns, cell height and primary settings match. Switching resets the example; changing language retains state. View code provides the actual TSX/SFC plus supporting files, and API names follow callbacks, emits or slots. Legacy React routes remain available. Vue is available from 0.3.0; npm 0.2.3 does not include it.
+Open `/examples/widget/basic/react` or `/examples/widget/basic/vue`. Choose a feature in the sidebar and switch its native renderer with React/Vue tabs. Initial geometry, columns, cell height and primary settings match. Switching resets the example; changing language retains state. View code provides the actual TSX/SFC plus supporting files, and API names follow callbacks, emits or slots. Legacy React routes remain available. Vue has been available since 0.3.0.
 
 Developers run the Playground locally with `npm run dev`. At widths of 900px or less, use the example selector and scroll the page to the workspace. Narrow widget titles and controls wrap within their headers.
 

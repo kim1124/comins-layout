@@ -53,4 +53,4 @@ Playground: `/examples/layout/basic`, `/examples/layout/lock`, `/examples/widget
 
 Vue도 동일한 `titleDoubleClickAction` prop을 사용합니다. 템플릿에서는 `:title-double-click-action="'none'"`, 결과는 `@layout-commit="commands.applyLayoutSnapshot"`으로 연결합니다.
 
-예제: `/examples/widget/resize/react`, `/examples/widget/resize/vue`. Core에서는 `resizeDashboardWidget(state, id, { w, h })`를 사용합니다. `onMaximizeWidget`과 `onMinimizeWidget`은 deprecated 타입으로 유지하지만 기본 버튼에서 호출하지 않습니다.
+예제: `/examples/widget/resize/react`, `/examples/widget/resize/vue`. Core에서는 `resizeDashboardWidget(state, id, { w, h })`를 사용합니다. `onMaximizeWidget`과 `onMinimizeWidget`은 deprecated 호환 타입으로만 유지하며 컴포넌트가 호출하지 않습니다.

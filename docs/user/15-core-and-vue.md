@@ -71,12 +71,13 @@ Consumers may instead pass their own `ref`/`reactive` arrays and options as cont
 | `onLayoutCommit(snapshot)` | `@layout-commit="commands.applyLayoutSnapshot"` |
 | `onWidgetLayoutChange(id, layout)` | `@widget-layout-change` with two arguments |
 | `onColumnsChange(columns)` | `@columns-change="commands.setColumns"` |
-| `onMaximizeWidget` / `onMinimizeWidget` / `onRestoreWidget` / `onRemoveWidget` | `@maximize-widget` / `@minimize-widget` / `@restore-widget` / `@remove-widget` |
+| `onRestoreWidget` / `onRemoveWidget` | `@restore-widget` / `@remove-widget` |
+| `onMaximizeWidget` / `onMinimizeWidget` (deprecated, never called) | `@maximize-widget` / `@minimize-widget` (deprecated, never emitted) |
 | `onWidgetDropRequest(request)` | `@widget-drop-request` — apply an accepted transfer result to both states |
 | `onWidgetExternalDrop(event)` | `@widget-external-drop` — the consumer decides whether to delete |
 | `onWidgetResizeFrame(event)` | `@widget-resize-frame` — scheduled content resize notification |
 
-Other emits are `beforeMove`, `move`, `afterMove`, `beforeResize`, `resize`, `afterResize`, `beforeTitleDoubleClick`, `titleDoubleClick`, and `afterTitleDoubleClick`. In templates use kebab-case, for example `@after-resize`. These are notifications, not permission vetoes. Shared props retain their meaning: `widgets`, `columns`, `editable`, `movable`, `resizable`, `engineOptions`, `responsive`, `externalDropTargets`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `refreshKey`, `showControls`, `lazyRenderWidget`, and `actionLabels`.
+Other emits are `beforeMove`, `move`, `afterMove`, `beforeResize`, `resize`, `afterResize`, `beforeTitleDoubleClick`, `titleDoubleClick`, and `afterTitleDoubleClick`. In templates use kebab-case, for example `@after-resize`. These are notifications, not permission vetoes. Shared props retain their meaning: `widgets`, `columns`, `editable`, `movable`, `resizable`, `engineOptions`, `responsive`, `externalDropTargets`, `gridId`, `acceptExternalWidgets`, `gridTransferMode`, `refreshKey`, `showControls`, `lazyRenderWidget`, `actionLabels`, and `titleDoubleClickAction`. The maximize/minimize events remain only as deprecated compatibility types and are never emitted by the component. Build custom sizing actions with `resizeWidget`.
 
 ## Lifecycle and advanced operations
 
