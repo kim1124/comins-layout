@@ -13,7 +13,6 @@
   corresponding stage is triggered.
 - Keep module API, implementation, performance, browser, and checker commands
   in `Module Guidance`; the module owns their CI implementation.
-- For task models, read `.codex/agent-roles.md` only when needed.
 <!-- comins-reference:managed-end -->
 
 ## Module Guidance
