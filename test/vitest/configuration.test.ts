@@ -33,6 +33,13 @@ describe("dashboard grid configuration", () => {
     })).not.toThrow();
   });
 
+  it.each(["96px", "6.5rem", ".5em", "50%", "96", "0", "-0px", "-0", "-0.0rem", "auto", "initial"])(
+    "keeps accepting cellHeight %s",
+    (cellHeight) => {
+      expect(() => validateDashboardGridConfiguration({ engineOptions: { cellHeight } })).not.toThrow();
+    },
+  );
+
   it("accepts a named external-widget target and an explicit grid source mode", () => {
     expect(() => validateDashboardGridConfiguration({
       gridId: "analytics-grid",
@@ -48,6 +55,10 @@ describe("dashboard grid configuration", () => {
   it.each([
     { engineOptions: { cellHeight: -1 } },
     { engineOptions: { cellHeight: "-1px" } },
+    { engineOptions: { cellHeight: "96px 10px" } },
+    { engineOptions: { cellHeight: "auto 96px" } },
+    { engineOptions: { cellHeight: " 96px" } },
+    { engineOptions: { cellHeight: "96.px" } },
     { engineOptions: { margin: Number.NaN } },
     { engineOptions: { margin: "8px -2px" } },
     { engineOptions: { minRow: -1 } },

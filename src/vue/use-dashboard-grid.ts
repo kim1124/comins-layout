@@ -70,7 +70,7 @@ export function useDashboardGrid<TData = unknown>(
   ),
   clearWidgets: () => transition(
     { type: "clear" },
-    { kind: "widgets:clear", widgetIds: state.value.widgets.map((widget) => widget.id) },
+    { kind: "widgets:clear" },
   ),
   maximizeWidget: (id) => transition(
     { type: "maximize", id },

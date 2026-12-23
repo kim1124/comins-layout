@@ -11,6 +11,7 @@ import type {
 const CONFIGURATION_ERROR_MESSAGE = "Invalid comins-grid-layout configuration.";
 const COLUMN_LAYOUTS = new Set<DashboardColumnLayout>(["list", "compact", "moveScale", "move", "scale", "none"]);
 const CELL_HEIGHT_KEYWORDS = new Set(["auto", "initial"]);
+const CELL_HEIGHT_PATTERN = /^(?:-?\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|vh|vw|%|cm|mm)?$/;
 const NO_DIMENSION_KEYWORDS = new Set<string>();
 
 export class DashboardGridConfigurationError extends Error {
@@ -59,6 +60,12 @@ function isDimension(value: number | string | undefined, allowedKeywords: Readon
   });
 }
 
+/** Unlike margin, a cell height is one value in the exact form the engine parses. */
+function isCellHeight(value: number | string | undefined) {
+  return isDimension(value, CELL_HEIGHT_KEYWORDS)
+    && (typeof value !== "string" || CELL_HEIGHT_KEYWORDS.has(value) || CELL_HEIGHT_PATTERN.test(value));
+}
+
 function isLayout(value: unknown): value is DashboardColumnLayout {
   return value === undefined || COLUMN_LAYOUTS.has(value as DashboardColumnLayout);
 }
@@ -90,7 +97,7 @@ export function validateDashboardGridConfiguration<TData>(configuration: Dashboa
 
   const engine = configuration.engineOptions;
   if (engine) {
-    if (!isDimension(engine.cellHeight, CELL_HEIGHT_KEYWORDS) || !isDimension(engine.margin)) {
+    if (!isCellHeight(engine.cellHeight) || !isDimension(engine.margin)) {
       fail();
     }
     if (!isNonNegativeFinite(engine.minRow) || !isNonNegativeFinite(engine.maxRow)) {

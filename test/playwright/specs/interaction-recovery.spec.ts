@@ -1,0 +1,428 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const sourceUrl = `/@fs${process.cwd()}/src`;
+type Layout = { id: string; x: number; y: number; w: number; h: number };
+type Probe = {
+  element: HTMLElement;
+  item: HTMLElement;
+  commits: number;
+  drops: number;
+  adapter: { grid: { engine: { nodes: Layout[] }; update: (item: Element, layout: Partial<Layout>) => void }; destroy: () => void };
+};
+declare global { interface Window { probes: Record<string, Probe> } }
+
+/** Two real adapters side by side, so a growing source cannot push the target away. */
+async function mountGrids(page: Page, float: boolean, targetSize = { w: 2, h: 1 }) {
+  await page.goto("/browser-probe.html");
+  await page.evaluate(async ({ url, float, targetSize }) => {
+    const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+    window.probes = {};
+    for (const [index, name] of ["a", "b"].entries()) {
+      const element = document.createElement("section");
+      element.id = name;
+      element.className = "grid-stack comins-grid-layout";
+      element.style.cssText = `position:absolute;top:120px;left:${10 + index * 330}px;width:300px;min-height:300px`;
+      const layout = { id: `${name}1`, x: 0, y: 0, ...(name === "b" ? targetSize : { w: 2, h: 1 }) };
+      element.innerHTML = `<article class="grid-stack-item" data-widget-id="${layout.id}" gs-id="${layout.id}" gs-x="0" gs-y="0" gs-w="${layout.w}" gs-h="${layout.h}"><div class="grid-stack-item-content">${name}</div></article>`;
+      document.body.append(element);
+      const probe = { element, item: element.firstElementChild as HTMLElement, commits: 0, drops: 0 } as Probe;
+      window.probes[name] = probe;
+      probe.adapter = createDashboardGridAdapter(element, {
+        columns: 6, gridId: name, acceptExternalWidgets: true, widgets: [{ id: layout.id, layout }],
+        engineOptions: { cellHeight: 60, animate: false, float, alwaysShowResizeHandle: true },
+        onLayoutCommit: () => { probe.commits += 1; },
+        onWidgetDropRequest: () => { probe.drops += 1; },
+      });
+    }
+  }, { url: sourceUrl, float, targetSize });
+}
+
+const read = (page: Page, name: string) => page.evaluate(key => {
+  const { adapter, commits, drops } = window.probes[key]!;
+  return { layouts: adapter.grid.engine.nodes.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })), commits, drops };
+}, name);
+
+async function center(page: Page, selector: string) {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} geometry is unavailable`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+const settle = (page: Page) => page.evaluate(() => new Promise<void>(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+
+for (const float of [true, false]) {
+  test(`a widget that hovers a grid and returns leaves that grid's next change intact (float ${float}) @firefox-parity`, async ({ page }) => {
+    await mountGrids(page, float);
+    const source = await center(page, "#a article");
+    const target = await center(page, "#b article");
+    await page.mouse.move(source.x, source.y);
+    await page.mouse.down();
+    await page.mouse.move(source.x + 12, source.y, { steps: 3 });
+    await page.mouse.move(target.x, target.y, { steps: 12 });
+    // Prove the target really accepted the hover before leaving it again.
+    await expect(page.locator("#b .grid-stack-placeholder")).toHaveCount(1);
+    await page.mouse.move(source.x, source.y, { steps: 12 });
+    await page.mouse.up();
+    await settle(page);
+    // The hover pushed b1 aside; ending elsewhere restores the controlled layout without a commit.
+    expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 0, y: 0, w: 2, h: 1 }], commits: 0, drops: 0 });
+
+    const own = await center(page, "#b article");
+    await page.mouse.move(own.x, own.y);
+    await page.mouse.down();
+    await page.mouse.move(own.x + 12, own.y, { steps: 3 });
+    await page.mouse.move(own.x + 150, own.y, { steps: 12 });
+    await page.mouse.up();
+    await settle(page);
+    expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+  });
+}
+
+test("a programmatic change after a returned hover is committed @firefox-parity", async ({ page }) => {
+  await mountGrids(page, true);
+  const source = await center(page, "#a article");
+  const target = await center(page, "#b");
+  await page.mouse.move(source.x, source.y);
+  await page.mouse.down();
+  await page.mouse.move(source.x + 12, source.y, { steps: 3 });
+  await page.mouse.move(target.x, target.y, { steps: 12 });
+  await expect(page.locator("#b .grid-stack-placeholder")).toHaveCount(1);
+  await page.mouse.move(source.x, source.y, { steps: 12 });
+  await page.mouse.up();
+  await settle(page);
+  await page.evaluate(() => window.probes.b!.adapter.grid.update(window.probes.b!.item, { x: 4 }));
+  await settle(page);
+  expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 4, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+});
+
+for (const phase of ["drag armed", "dragging", "dragging over another grid", "resize armed", "resizing"] as const) {
+  for (const detachFirst of [false, true]) {
+    test(`destroying a grid while ${phase} by touch frees other grids (detached first: ${detachFirst}) @mobile-touch`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.setViewportSize({ width: 700, height: 700 });
+      await mountGrids(page, true);
+      await expect(page.locator("#a .ui-resizable-se")).toHaveCount(1);
+      const session = await page.context().newCDPSession(page);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
+        session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ id: 1, ...point }] : [] });
+      const hold = async (selector: string) => {
+        const point = await center(page, selector);
+        await touch("touchStart", point);
+        await expect(page.locator(".ui-draggable-armed, .ui-resizable-armed")).toHaveCount(1);
+        return point;
+      };
+      const move = async (from: { x: number; y: number }, dx: number) => {
+        for (let step = 1; step <= 10; step += 1) {
+          await touch("touchMove", { x: from.x + (dx * step) / 10, y: from.y });
+          await settle(page);
+        }
+      };
+
+      const start = await hold(phase.startsWith("resiz") ? "#a .ui-resizable-se" : "#a article");
+      if (phase === "dragging" || phase === "resizing") await move(start, 100);
+      if (phase === "dragging over another grid") {
+        await move(start, 400);
+        await expect(page.locator("#b .grid-stack-placeholder")).toHaveCount(1);
+      }
+      const teardown = await page.evaluate(remove => {
+        const { adapter, element, item } = window.probes.a!;
+        if (remove) element.remove();
+        adapter.destroy();
+        return { owned: item.parentElement === element, children: element.children.length, classes: item.className };
+      }, detachFirst);
+      await touch("touchEnd");
+      await settle(page);
+      // The renderer still owns its item: KeepAlive reuses this DOM.
+      expect(teardown.owned).toBe(true);
+      expect(teardown.children).toBe(1);
+      expect(teardown.classes).not.toMatch(/dragging|resizing|armed/);
+      expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 0, y: 0, w: 2, h: 1 }], commits: 0, drops: 0 });
+
+      await move(await hold("#b article"), 165);
+      await touch("touchEnd");
+      await settle(page);
+      expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+/** Drag a1 with the mouse until the given grid shows its placeholder. */
+async function hoverWithMouse(page: Page, targetSelector: string) {
+  const source = await center(page, "#a article");
+  const target = await center(page, targetSelector);
+  await page.mouse.move(source.x, source.y);
+  await page.mouse.down();
+  await page.mouse.move(source.x + 12, source.y, { steps: 3 });
+  await page.mouse.move(target.x, target.y, { steps: 12 });
+  await expect(page.locator(`${targetSelector} > .grid-stack-placeholder`)).toHaveCount(1);
+  return source;
+}
+
+async function dragOwnWidget(page: Page, name: string, dx: number) {
+  const own = await center(page, `#${name} > article`);
+  await page.mouse.move(own.x, own.y);
+  await page.mouse.down();
+  await page.mouse.move(own.x + 12, own.y, { steps: 3 });
+  await page.mouse.move(own.x + dx, own.y, { steps: 12 });
+  await page.mouse.up();
+  await settle(page);
+}
+
+/** Reconnect a grid to the DOM its renderer kept, as KeepAlive does. */
+const reconnect = (page: Page, name: string) => page.evaluate(async ({ url, name }) => {
+  const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+  const probe = window.probes[name]!;
+  probe.commits = 0;
+  probe.drops = 0;
+  const layout = { id: `${name}1`, x: 0, y: 0, w: 2, h: 1 };
+  probe.adapter = createDashboardGridAdapter(probe.element, {
+    columns: 6, gridId: name, acceptExternalWidgets: true, widgets: [{ id: layout.id, layout }],
+    engineOptions: { cellHeight: 60, animate: false, float: true, alwaysShowResizeHandle: true },
+    onLayoutCommit: () => { probe.commits += 1; },
+    onWidgetDropRequest: () => { probe.drops += 1; },
+  });
+}, { url: sourceUrl, name });
+
+/** Put grid c inside b1, optionally with its own widget c1. */
+const mountNested = (page: Page, withWidget = false) => page.evaluate(async ({ url, withWidget }) => {
+  const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+  const element = document.createElement("section");
+  element.id = "c";
+  element.className = "grid-stack comins-grid-layout";
+  element.style.cssText = "width:100%;min-height:180px";
+  const layout = { id: "c1", x: 0, y: 0, w: 2, h: 1 };
+  if (withWidget) element.innerHTML = '<article class="grid-stack-item" data-widget-id="c1" gs-id="c1" gs-x="0" gs-y="0" gs-w="2" gs-h="1"><div class="grid-stack-item-content">c</div></article>';
+  window.probes.b!.item.firstElementChild!.replaceChildren(element);
+  const probe = { element, item: element.firstElementChild ?? element, commits: 0, drops: 0 } as unknown as Probe;
+  window.probes.c = probe;
+  probe.adapter = createDashboardGridAdapter(element, {
+    columns: 6, gridId: "c", acceptExternalWidgets: true, widgets: withWidget ? [{ id: layout.id, layout }] : [],
+    engineOptions: { cellHeight: 60, animate: false, float: true },
+    onLayoutCommit: () => { probe.commits += 1; },
+    onWidgetDropRequest: () => { probe.drops += 1; },
+  });
+}, { url: sourceUrl, withWidget });
+
+test("cancelling over a grid with Escape leaves that grid's next change intact @firefox-parity", async ({ page }) => {
+  await mountGrids(page, true);
+  await hoverWithMouse(page, "#b");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await settle(page);
+  expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 0, y: 0, w: 2, h: 1 }], commits: 0, drops: 0 });
+  await dragOwnWidget(page, "b", 150);
+  expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+});
+
+for (const kind of ["drag", "resize"] as const) {
+  test(`destroying a grid during a mouse ${kind} keeps its widget reusable @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true);
+    const start = await center(page, kind === "drag" ? "#a article" : "#a .ui-resizable-se");
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 60, start.y, { steps: 6 });
+    await page.evaluate(() => window.probes.a!.adapter.destroy());
+    await page.mouse.up();
+    await settle(page);
+    await reconnect(page, "a");
+    await settle(page);
+    await dragOwnWidget(page, "a", 150);
+    expect(await read(page, "a")).toEqual({ layouts: [{ id: "a1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const detachFirst of [false, true]) {
+  test(`destroying the source over a nested grid keeps its widget (nested detached first: ${detachFirst}) @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true, { w: 6, h: 4 });
+    await mountNested(page);
+    await settle(page);
+    const before = await read(page, "b");
+    await hoverWithMouse(page, "#c");
+    const owned = await page.evaluate(detach => {
+      const { a, c } = window.probes;
+      if (detach) c!.element.remove();
+      a!.adapter.destroy();
+      return a!.item.parentElement === a!.element;
+    }, detachFirst);
+    await page.mouse.up();
+    await settle(page);
+    expect(owned).toBe(true);
+    expect(await read(page, "c")).toEqual({ layouts: [], commits: 0, drops: 0 });
+    expect(await read(page, "b")).toEqual(before);
+    expect(errors).toEqual([]);
+  });
+}
+
+// The undestroyed run is the control: the drag must end exactly the same way.
+for (const destroyed of [false, true]) {
+  test(`a drag keeps going in its own grid after a hover (hovered grid destroyed: ${destroyed}) @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true);
+    const source = await hoverWithMouse(page, "#b");
+    if (destroyed) await page.evaluate(() => window.probes.b!.adapter.destroy());
+    await settle(page);
+    // The button is still down, so the source must not treat this as a release.
+    await expect(page.locator("#a > .ui-draggable-dragging")).toHaveCount(1);
+    expect((await read(page, "a")).commits).toBe(0);
+    await page.mouse.move(source.x + 150, source.y, { steps: 8 });
+    await page.mouse.up();
+    await settle(page);
+    expect(await read(page, "a")).toEqual({ layouts: [{ id: "a1", x: 4, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+    expect(await page.evaluate(() => window.probes.a!.item.parentElement === window.probes.a!.element)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const order of [["a", "b"], ["b", "a"]]) {
+  test(`destroying both grids of a drag (${order.join(" then ")}) keeps them reusable @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true);
+    await hoverWithMouse(page, "#b");
+    await page.evaluate(names => names.forEach(name => window.probes[name]!.adapter.destroy()), order);
+    await page.mouse.up();
+    await settle(page);
+    for (const name of ["a", "b"]) await reconnect(page, name);
+    await settle(page);
+    for (const name of ["a", "b"]) {
+      await dragOwnWidget(page, name, 150);
+      expect(await read(page, name)).toEqual({ layouts: [{ id: `${name}1`, x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+    }
+    await expect(page.locator(".grid-stack-placeholder")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const scenario of ["waiting for a long press", "resizing after a second finger"] as const) {
+  test(`destroying a grid while ${scenario} frees other grids @mobile-touch`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.setViewportSize({ width: 700, height: 700 });
+    await mountGrids(page, true);
+    await expect(page.locator("#a .ui-resizable-se")).toHaveCount(1);
+    const session = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", ...points: { x: number; y: number }[]) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((point, id) => ({ id, ...point })) });
+    if (scenario === "waiting for a long press") {
+      // Destroy inside touchstart's own task, before GridStack's 300ms timer can run.
+      await page.evaluate(() => window.probes.a!.item.addEventListener("touchstart", () =>
+        setTimeout(() => window.probes.a!.adapter.destroy()), { once: true }));
+      await send("touchStart", await center(page, "#a article"));
+      await page.waitForTimeout(450);
+    } else {
+      const handle = await center(page, "#a .ui-resizable-se");
+      const second = await center(page, "#a article");
+      await send("touchStart", handle);
+      await expect(page.locator(".ui-resizable-armed")).toHaveCount(1);
+      const moved = { x: handle.x + 60, y: handle.y };
+      await send("touchMove", { x: handle.x + 30, y: handle.y });
+      await send("touchMove", moved);
+      await expect(page.locator("#a .grid-stack-placeholder")).toHaveCount(1);
+      await send("touchStart", moved, second);
+      await page.evaluate(() => window.probes.a!.adapter.destroy());
+    }
+    await send("touchEnd");
+    await settle(page);
+    const start = await center(page, "#b article");
+    await send("touchStart", start);
+    await expect(page.locator("#b .ui-draggable-armed")).toHaveCount(1);
+    for (let step = 1; step <= 10; step += 1) {
+      await send("touchMove", { x: start.x + 16.5 * step, y: start.y });
+      await settle(page);
+    }
+    await send("touchEnd");
+    await settle(page);
+    expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const phase of ["armed", "dragging"] as const) {
+  test(`destroying a parent grid leaves a nested grid's ${phase} touch alone @mobile-touch`, async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    await mountGrids(page, true, { w: 6, h: 4 });
+    await mountNested(page, true);
+    await settle(page);
+    const session = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ id: 1, ...point }] : [] });
+    const start = await center(page, "#c article");
+    await send("touchStart", start);
+    await expect(page.locator("#c .ui-draggable-armed")).toHaveCount(1);
+    const cell = await page.evaluate(() => window.probes.c!.element.clientWidth / 6);
+    const move = async (from: number, to: number) => {
+      for (let step = 1; step <= 6; step += 1) {
+        await send("touchMove", { x: start.x + from + ((to - from) * step) / 6, y: start.y });
+        await settle(page);
+      }
+    };
+    if (phase === "dragging") await move(0, cell);
+    await page.evaluate(() => window.probes.b!.adapter.destroy());
+    await move(phase === "dragging" ? cell : 0, cell * 3.2);
+    await send("touchEnd");
+    await settle(page);
+    expect(await read(page, "c")).toEqual({ layouts: [{ id: "c1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+  });
+}
+
+test("a finished touch leaves no listener on the renderer's widget @mobile-touch", async ({ page }) => {
+  await mountGrids(page, true);
+  await page.evaluate(() => {
+    const content = window.probes.a!.item.firstElementChild!;
+    const live: { type: string; listener: EventListener }[] = [];
+    const add = content.addEventListener.bind(content);
+    const remove = content.removeEventListener.bind(content);
+    content.addEventListener = (type: string, listener: EventListener, options?: AddEventListenerOptions) => {
+      if (type.startsWith("touch")) live.push({ type, listener });
+      add(type, listener, options);
+    };
+    content.removeEventListener = (type: string, listener: EventListener, options?: EventListenerOptions) => {
+      const index = live.findIndex(entry => entry.type === type && entry.listener === listener);
+      if (index >= 0) live.splice(index, 1);
+      remove(type, listener, options);
+    };
+    (window as unknown as { live: typeof live }).live = live;
+  });
+  const live = () => page.evaluate(() => (window as unknown as { live: { type: string }[] }).live.map(({ type }) => type));
+  // Same task, so GridStack's long press never starts and adds its own listeners.
+  const during = await page.evaluate(() => {
+    const target = window.probes.a!.item.firstElementChild!;
+    const touch = new Touch({ identifier: 7, target, clientX: 20, clientY: 130 });
+    target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch], changedTouches: [touch] }));
+    const count = (window as unknown as { live: unknown[] }).live.length;
+    target.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [touch] }));
+    return count;
+  });
+  expect(during).toBeGreaterThan(0);
+  expect(await live()).toEqual([]);
+});
+
+test("react reports a widget added in the same batch when clearing @firefox-parity", async ({ page }) => {
+  await page.goto("/browser-probe.html");
+  const events = await page.evaluate(async url => (await import(/* @vite-ignore */ url)).clearInAddBatch(),
+    `/@fs${process.cwd()}/test/playwright/fixtures/react-clear-batch.ts`);
+  expect(events).toEqual([
+    { kind: "widget:add", widgetIds: ["b"], remaining: 2 },
+    { kind: "widgets:clear", widgetIds: ["a", "b"], remaining: 0 },
+  ]);
+});
+
+for (const framework of ["react", "vue"] as const) {
+  test(`${framework} willItFit keeps the queried layout unchanged @firefox-parity`, async ({ page }) => {
+    await page.goto("/browser-probe.html");
+    const result = await page.evaluate(async ({ url, framework }) => {
+      const { checkWillItFit } = await import(/* @vite-ignore */ url);
+      return checkWillItFit(framework);
+    }, { url: `/@fs${process.cwd()}/test/playwright/fixtures/will-it-fit.ts`, framework });
+    expect(result).toEqual({ fits: true, tooTall: false, keys: ["x", "y", "w", "h"] });
+  });
+}
