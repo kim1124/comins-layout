@@ -353,7 +353,7 @@ for (const callback of ["acceptExternalWidgets", "onWidgetDropRequest"] as const
         columns: 6, gridId: "c", widgets: [],
         acceptExternalWidgets: () => {
           calls += 1;
-          if (calls === 2 && callback === "acceptExternalWidgets") probe.adapter.destroy();
+          if (calls === 2 && callback === "acceptExternalWidgets") { probe.commits += 1; probe.adapter.destroy(); }
           return true;
         },
         onWidgetDropRequest: () => { probe.drops += 1; probe.adapter.destroy(); },
@@ -372,12 +372,78 @@ for (const callback of ["acceptExternalWidgets", "onWidgetDropRequest"] as const
     await expect(page.locator("#c > .grid-stack-placeholder")).toHaveCount(1);
     await page.mouse.up();
     await settle(page);
-    expect(await page.evaluate(() => window.probes.c!.drops)).toBe(callback === "onWidgetDropRequest" ? 1 : 0);
+    // Counts the release callback that destroyed the grid.
+    expect(await page.evaluate(() => window.probes.c!.commits + window.probes.c!.drops)).toBe(1);
     expect(await read(page, "b")).toEqual(before);
+    await expect(page.locator("#b .grid-stack-item")).toHaveCount(1);
     await expect(page.locator(".grid-stack-placeholder")).toHaveCount(0);
     expect(await documentListeners(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
+}
+
+for (const callback of ["acceptExternalWidgets", "onWidgetDropRequest"] as const) {
+  for (const destroyed of ["a", "c", "ac"]) {
+    test(`destroying ${destroyed} in ${callback} on a drop into a nested grid leaves its parent alone @firefox-parity`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await mountGrids(page, true, { w: 6, h: 4 });
+      await mountNested(page);
+      await page.evaluate(async ({ url, callback, destroyed }) => {
+        const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+        const log = { parentAsked: 0, released: 0, snapshot: [] as string[] };
+        (window as unknown as { log: typeof log }).log = log;
+        const release = () => {
+          log.released += 1;
+          [...destroyed].forEach(name => window.probes[name]!.adapter.destroy());
+        };
+        const parent = window.probes.b!;
+        parent.adapter.destroy();
+        parent.adapter = createDashboardGridAdapter(parent.element, {
+          columns: 6, gridId: "b", widgets: [{ id: "b1", layout: { id: "b1", x: 0, y: 0, w: 6, h: 4 } }],
+          acceptExternalWidgets: () => { log.parentAsked += 1; return true; },
+          engineOptions: { cellHeight: 60, animate: false, float: true },
+          onLayoutCommit: () => { parent.commits += 1; },
+          onWidgetDropRequest: () => { parent.drops += 1; },
+        });
+        const nested = window.probes.c!;
+        nested.adapter.destroy();
+        let calls = 0;
+        nested.adapter = createDashboardGridAdapter(nested.element, {
+          columns: 6, gridId: "c", widgets: [],
+          acceptExternalWidgets: () => {
+            calls += 1;
+            if (calls === 2 && callback === "acceptExternalWidgets") release();
+            return true;
+          },
+          onWidgetDropRequest: (request: { targetSnapshot: { widgets: Array<{ id: string }> } }) => {
+            nested.drops += 1;
+            log.snapshot = request.targetSnapshot.widgets.map(({ id }) => id);
+            if (callback === "onWidgetDropRequest") release();
+          },
+          engineOptions: { cellHeight: 60, animate: false, float: true },
+        });
+      }, { url: sourceUrl, callback, destroyed });
+      await settle(page);
+      const before = await read(page, "b");
+      const log = () => page.evaluate(() => (window as unknown as { log: { parentAsked: number; released: number; snapshot: string[] } }).log);
+      await watchDocument(page);
+      await hoverWithMouse(page, "#c");
+      const { parentAsked } = await log();
+      await page.mouse.up();
+      await settle(page);
+      expect(await log()).toMatchObject({ parentAsked, released: 1 });
+      expect(await read(page, "b")).toEqual(before);
+      await expect(page.locator(".grid-stack-placeholder")).toHaveCount(0);
+      await expect(page.locator("#b > .grid-stack-item")).toHaveCount(1);
+      // A refused widget goes back to grid a, unless that grid is gone by then.
+      const returned = callback === "onWidgetDropRequest" || destroyed === "c";
+      await expect(page.locator("#a > .grid-stack-item")).toHaveCount(returned ? 1 : 0);
+      if (destroyed === "a") expect((await log()).snapshot).toEqual(["a1"]);
+      expect(await documentListeners(page)).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
 }
 
 test("a grid destroyed by its own resize start leaves no resize mark on the widget @firefox-parity", async ({ page }) => {
@@ -401,9 +467,9 @@ test("a grid destroyed by its own resize start leaves no resize mark on the widg
   await page.mouse.up();
   await settle(page);
   expect(await page.evaluate(() => window.probes.b!.drops)).toBe(1);
+  // GridStack itself still reports an error here: it measures the grid after the callback.
   await expect(page.locator("#b .ui-resizable-resizing")).toHaveCount(0);
 });
-
 
 const mountPalette = async (page: Page) => {
   await page.evaluate(async url => {

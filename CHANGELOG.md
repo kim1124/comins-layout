@@ -1,6 +1,8 @@
 # comins-grid-layout
 
-## Unreleased
+## 0.3.2
+
+No API renames or stored format changes. A `cellHeight` string that GridStack cannot parse now fails validation instead of failing later.
 
 - Keep the next move, resize or programmatic change in a grid after another grid's widget hovers over it and is released elsewhere or cancelled with Escape. The hovered grid also restores widgets that the hover pushed aside.
 - Destroying a grid during a drag or resize now ends the gesture on the widget itself. Touch dragging keeps working in the page's other grids, a hovered grid (nested grids included) receives no drop, and the renderer keeps its widget element.

@@ -1,6 +1,6 @@
-# Current Component API Reference (`0.3.1`)
+# Current Component API Reference (`0.3.2`)
 
-This reference follows version `0.3.1`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
+This reference follows version `0.3.2`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
 
 ## DashboardGrid
 
