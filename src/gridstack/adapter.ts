@@ -1073,6 +1073,8 @@ export function createDashboardGridAdapter<TData>(
     );
   };
 
+  // Set while a released widget is being handled: its hover is already over.
+  let isHandlingDrop = false;
   const droppedHandler = (
     event: Event,
     previousNode: GridStackNode | undefined,
@@ -1242,7 +1244,8 @@ export function createDashboardGridAdapter<TData>(
     const item = isInteracting ? activeInteractionItem : undefined;
     if (!item) {
       // Hand a widget hovering this grid back to its own grid while we still can.
-      if (DDManager.dropElement?.el === element) leaveHoveredGrid();
+      // Not after a release: leaving would enter the parent grid with a finished drag.
+      if (!isHandlingDrop && DDManager.dropElement?.el === element) leaveHoveredGrid();
       return;
     }
     // During a gesture engine nodes point at the placeholder, so grid.destroy()
@@ -1274,7 +1277,14 @@ export function createDashboardGridAdapter<TData>(
       scheduleInteractionAction(event, item);
     }
   });
-  grid.on("dropped", droppedHandler);
+  grid.on("dropped", (event, previousNode, newNode) => {
+    isHandlingDrop = true;
+    try {
+      droppedHandler(event, previousNode, newNode);
+    } finally {
+      isHandlingDrop = false;
+    }
+  });
 
   const columnsObserver = typeof ResizeObserver === "undefined"
     ? undefined

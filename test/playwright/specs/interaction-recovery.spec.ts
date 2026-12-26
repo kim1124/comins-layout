@@ -324,10 +324,12 @@ for (const answer of [true, false]) {
     page.on("pageerror", error => errors.push(error.message));
     await mountGrids(page, true);
     await destroyOnAcceptance(page, 2, answer);
+    await watchDocument(page);
     await hoverWithMouse(page, "#b");
     await page.mouse.up();
     await settle(page);
     expect(await targetState(page)).toEqual({ calls: 2, drops: 0, owned: true });
+    expect(await documentListeners(page)).toEqual([]);
     expect((await read(page, "a")).layouts).toEqual([{ id: "a1", x: 0, y: 0, w: 2, h: 1 }]);
     await dragOwnWidget(page, "a", 150);
     expect((await read(page, "a")).layouts).toEqual([{ id: "a1", x: 3, y: 0, w: 2, h: 1 }]);
@@ -335,9 +337,75 @@ for (const answer of [true, false]) {
   });
 }
 
+for (const callback of ["acceptExternalWidgets", "onWidgetDropRequest"] as const) {
+  test(`a nested grid destroyed by ${callback} on a palette drop leaves its parent alone @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true, { w: 6, h: 4 });
+    await mountNested(page);
+    await mountPalette(page);
+    await page.evaluate(async ({ url, callback }) => {
+      const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+      const probe = window.probes.c!;
+      probe.adapter.destroy();
+      let calls = 0;
+      probe.adapter = createDashboardGridAdapter(probe.element, {
+        columns: 6, gridId: "c", widgets: [],
+        acceptExternalWidgets: () => {
+          calls += 1;
+          if (calls === 2 && callback === "acceptExternalWidgets") probe.adapter.destroy();
+          return true;
+        },
+        onWidgetDropRequest: () => { probe.drops += 1; probe.adapter.destroy(); },
+        engineOptions: { cellHeight: 60, animate: false, float: true },
+      });
+    }, { url: sourceUrl, callback });
+    await settle(page);
+    const before = await read(page, "b");
+    await watchDocument(page);
+    const start = await center(page, "#palette");
+    const target = await center(page, "#c");
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 12, start.y, { steps: 3 });
+    await page.mouse.move(target.x, target.y, { steps: 12 });
+    await expect(page.locator("#c > .grid-stack-placeholder")).toHaveCount(1);
+    await page.mouse.up();
+    await settle(page);
+    expect(await page.evaluate(() => window.probes.c!.drops)).toBe(callback === "onWidgetDropRequest" ? 1 : 0);
+    expect(await read(page, "b")).toEqual(before);
+    await expect(page.locator(".grid-stack-placeholder")).toHaveCount(0);
+    expect(await documentListeners(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
-test("a palette item that leaves a grid keeps that grid's next change intact @firefox-parity", async ({ page }) => {
+test("a grid destroyed by its own resize start leaves no resize mark on the widget @firefox-parity", async ({ page }) => {
   await mountGrids(page, true);
+  await page.evaluate(async url => {
+    const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+    const probe = window.probes.b!;
+    probe.adapter.destroy();
+    probe.adapter = createDashboardGridAdapter(probe.element, {
+      columns: 6, gridId: "b", widgets: [{ id: "b1", layout: { id: "b1", x: 0, y: 0, w: 2, h: 1 } }],
+      engineOptions: { cellHeight: 60, animate: false, float: true, alwaysShowResizeHandle: true },
+      onBeforeResize: () => { probe.drops += 1; probe.adapter.destroy(); },
+    });
+    probe.adapter.grid.update(probe.item, { x: 1 });
+  }, sourceUrl);
+  await settle(page);
+  const start = await center(page, "#b .ui-resizable-se");
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, start.y, { steps: 5 });
+  await page.mouse.up();
+  await settle(page);
+  expect(await page.evaluate(() => window.probes.b!.drops)).toBe(1);
+  await expect(page.locator("#b .ui-resizable-resizing")).toHaveCount(0);
+});
+
+
+const mountPalette = async (page: Page) => {
   await page.evaluate(async url => {
     const { setupDashboardDragInSource } = await import(/* @vite-ignore */ `${url}/gridstack/drag-in.ts`);
     const palette = document.createElement("div");
@@ -350,6 +418,11 @@ test("a palette item that leaves a grid keeps that grid's next change intact @fi
       sourceId: "palette", previewLayout: { w: 2, h: 1 }, createWidget: () => ({ id: "new", layout: { id: "new", x: 0, y: 0, w: 2, h: 1 } }),
     });
   }, sourceUrl);
+};
+
+test("a palette item that leaves a grid keeps that grid's next change intact @firefox-parity", async ({ page }) => {
+  await mountGrids(page, true);
+  await mountPalette(page);
   const start = await center(page, "#palette");
   const target = await center(page, "#b article");
   await page.mouse.move(start.x, start.y);
