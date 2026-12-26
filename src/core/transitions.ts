@@ -95,7 +95,11 @@ export function dashboardGridInternalReducer<TData>(
   }
 
   const sequence = state.nextMutationSequence;
-  const widgetIds = action.mutation.widgetIds ?? dashboard.widgets.map((widget) => widget.id);
+  // Read cleared IDs from the state being cleared: a command created before
+  // other updates in the same batch still holds an older widget list.
+  const widgetIds = action.action.type === "clear"
+    ? state.dashboard.widgets.map((widget) => widget.id)
+    : action.mutation.widgetIds ?? dashboard.widgets.map((widget) => widget.id);
   return {
     dashboard,
     mutations: [

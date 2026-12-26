@@ -36,6 +36,20 @@ describe("Vue dashboard state", () => {
     scope.stop();
   });
 
+  it("reports a widget added in the same batch when clearing", async () => {
+    const scope = effectScope();
+    const events: DashboardLayoutMutationEvent<{ value: number }>[] = [];
+    const grid = scope.run(() => useDashboardGrid({ initialWidgets: [widget("a")], onLayoutMutation: event => events.push(event) }))!;
+    grid.commands.addWidget(widget("b"));
+    grid.commands.clearWidgets();
+    await nextTick();
+    expect(events.map(({ kind, widgetIds }) => ({ kind, widgetIds }))).toEqual([
+      { kind: "widget:add", widgetIds: ["b"] },
+      { kind: "widgets:clear", widgetIds: ["a", "b"] },
+    ]);
+    scope.stop();
+  });
+
   it("uses initial options once but the latest callback, and restores snapshots", async () => {
     const first = vi.fn(), latest = vi.fn(), scope = effectScope();
     const options = shallowRef({ initialColumns: 6, initialWidgets: [widget("a")], onLayoutMutation: first });

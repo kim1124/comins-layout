@@ -1,6 +1,6 @@
-# Core and Vue 3 (0.3.1)
+# Core and Vue 3 (0.3.2)
 
-This chapter describes version 0.3.1. Existing root React imports remain compatible. `/react` is an explicit React entry, `/vue` supports Vue `>=3.5.0 <4.0.0`, and `/core` exposes framework-independent state helpers and types. Vanilla and Svelte renderers are not shipped.
+This chapter describes version 0.3.2. Existing root React imports remain compatible. `/react` is an explicit React entry, `/vue` supports Vue `>=3.5.0 <4.0.0`, and `/core` exposes framework-independent state helpers and types. Vanilla and Svelte renderers are not shipped.
 
 ## Ownership and entry points
 
@@ -25,7 +25,7 @@ const snapshot = serializeDashboardState(state);
 Install the package and Vue:
 
 ```bash
-npm install comins-grid-layout@0.3.1 vue@^3.5
+npm install comins-grid-layout@0.3.2 vue@^3.5
 ```
 
 Import both GridStack CSS and package CSS once in your browser entry:
