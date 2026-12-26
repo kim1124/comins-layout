@@ -290,11 +290,11 @@ export function createDashboardGridAdapter<TData>(
     )) {
       return undefined;
     }
-    return resolved;
+    // The acceptance callback may destroy this grid.
+    return destroyed ? undefined : resolved;
   };
   const acceptExternalWidget = (sourceElement: Element) => {
-    // The acceptance callback may destroy this grid.
-    const accepted = Boolean(resolveAcceptedDropSource(sourceElement)) && !destroyed;
+    const accepted = Boolean(resolveAcceptedDropSource(sourceElement));
     resolveDashboardDropSource<TData>(sourceElement, currentOptions.gridId?.trim() ?? "")
       ?.onTargetAcceptance?.(element, accepted);
     if (accepted) {
@@ -1007,6 +1007,9 @@ export function createDashboardGridAdapter<TData>(
         clearCopyDragPreview = beginCopyDragPreview(grid, activeInteractionItem);
       }
     }
+    // GridStack marks a resize only after this event. Mark it first, so another
+    // grid destroyed by the callbacks below can see whose gesture this is.
+    if (kind === "resize") activeInteractionItem?.classList.add("ui-resizable-resizing");
     cancelFrame(finishInteractionFrame);
     cancelFrame(forceEndFrame);
     cancelFrame(interactionActionFrame);
@@ -1060,10 +1063,12 @@ export function createDashboardGridAdapter<TData>(
   ) => {
     rollbackDashboardExternalWidget(
       item,
-      (targetItem) => grid.removeWidget(targetItem, false, false),
+      (targetItem) => {
+        if (!destroyed) grid.removeWidget(targetItem, false, false);
+      },
       resolvedSource?.restoreSource,
       () => {
-        runSync(appliedOptions, currentOptions);
+        if (!destroyed) runSync(appliedOptions, currentOptions);
       },
     );
   };

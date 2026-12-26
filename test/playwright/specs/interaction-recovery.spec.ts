@@ -271,32 +271,70 @@ test("destroying a hovered grid leaves no document listener @firefox-parity", as
   expect(await documentListeners(page)).toEqual([]);
 });
 
+/** Replace grid b with one whose acceptance callback destroys it on the given call. */
+const destroyOnAcceptance = (page: Page, call: number, answer: boolean) => page.evaluate(async ({ url, call, answer }) => {
+  const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+  const probe = window.probes.b!;
+  probe.adapter.destroy();
+  const calls = { count: 0 };
+  (window as unknown as { calls: typeof calls }).calls = calls;
+  probe.adapter = createDashboardGridAdapter(probe.element, {
+    columns: 6, gridId: "b", widgets: [{ id: "b1", layout: { id: "b1", x: 0, y: 0, w: 2, h: 1 } }],
+    acceptExternalWidgets: () => {
+      calls.count += 1;
+      if (calls.count < call) return true;
+      if (calls.count === call) probe.adapter.destroy();
+      return answer;
+    },
+    engineOptions: { cellHeight: 60, animate: false, float: true },
+    onWidgetDropRequest: () => { probe.drops += 1; },
+  });
+}, { url: sourceUrl, call, answer });
+const targetState = (page: Page) => page.evaluate(() => ({
+  calls: (window as unknown as { calls: { count: number } }).calls.count,
+  drops: window.probes.b!.drops,
+  owned: window.probes.a!.item.parentElement === window.probes.a!.element,
+}));
+
 test("a grid destroyed by its own acceptance callback stays destroyed @firefox-parity", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await mountGrids(page, true);
-  await page.evaluate(async url => {
-    const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
-    const probe = window.probes.b!;
-    probe.adapter.destroy();
-    probe.adapter = createDashboardGridAdapter(probe.element, {
-      columns: 6, gridId: "b", widgets: [{ id: "b1", layout: { id: "b1", x: 0, y: 0, w: 2, h: 1 } }],
-      acceptExternalWidgets: () => { probe.adapter.destroy(); return true; },
-      engineOptions: { cellHeight: 60, animate: false, float: true },
-    });
-  }, sourceUrl);
-  await watchDocument(page);
+  await destroyOnAcceptance(page, 1, true);
   const source = await center(page, "#a article");
   const target = await center(page, "#b");
   await page.mouse.move(source.x, source.y);
   await page.mouse.down();
   await page.mouse.move(source.x + 12, source.y, { steps: 3 });
+  // The source's own drag listeners are already there.
+  await watchDocument(page);
   await page.mouse.move(target.x, target.y, { steps: 12 });
+  expect((await targetState(page)).calls).toBe(1);
+  expect(await documentListeners(page)).toEqual([]);
+  await expect(page.locator("#b .grid-stack-placeholder")).toHaveCount(0);
   await page.mouse.up();
   await settle(page);
+  expect(await targetState(page)).toEqual({ calls: 1, drops: 0, owned: true });
   expect(errors).toEqual([]);
-  expect(await documentListeners(page)).toEqual([]);
 });
+
+for (const answer of [true, false]) {
+  test(`a grid destroyed by its acceptance callback on release returns the widget (answer: ${answer}) @firefox-parity`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await mountGrids(page, true);
+    await destroyOnAcceptance(page, 2, answer);
+    await hoverWithMouse(page, "#b");
+    await page.mouse.up();
+    await settle(page);
+    expect(await targetState(page)).toEqual({ calls: 2, drops: 0, owned: true });
+    expect((await read(page, "a")).layouts).toEqual([{ id: "a1", x: 0, y: 0, w: 2, h: 1 }]);
+    await dragOwnWidget(page, "a", 150);
+    expect((await read(page, "a")).layouts).toEqual([{ id: "a1", x: 3, y: 0, w: 2, h: 1 }]);
+    expect(errors).toEqual([]);
+  });
+}
+
 
 test("a palette item that leaves a grid keeps that grid's next change intact @firefox-parity", async ({ page }) => {
   await mountGrids(page, true);
@@ -725,49 +763,88 @@ for (const framework of ["react", "vue"] as const) {
   });
 }
 
-test("destroying a grid under a second finger leaves a palette drag alone @mobile-touch", async ({ page }) => {
+for (const touched of ["an element", "removed text"] as const) {
+  test(`destroying a grid under a second finger on ${touched} leaves a palette drag alone @mobile-touch`, async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    await mountGrids(page, true);
+    await page.evaluate(() => {
+      const palette = document.createElement("div");
+      palette.id = "palette";
+      palette.className = "grid-stack-item";
+      palette.style.cssText = "position:absolute;top:500px;left:20px;width:80px;height:40px;background:#ccc";
+      document.body.append(palette);
+      const { setupDragIn } = window.probes.a!.adapter.grid.constructor as unknown as {
+        setupDragIn: (items: HTMLElement[], options: object) => void;
+      };
+      setupDragIn([palette], { helper: "clone", appendTo: "body" });
+    });
+    const session = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", ...points: { x: number; y: number }[]) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((point, id) => ({ id, ...point })) });
+    const first = await center(page, "#a article");
+    await send("touchStart", first);
+    await expect(page.locator("#a .ui-draggable-armed")).toHaveCount(1);
+    for (let step = 1; step <= 6; step += 1) await send("touchMove", { x: first.x + 10 * step, y: first.y });
+    await send("touchEnd");
+    await settle(page);
+
+    const start = await center(page, "#palette");
+    const second = await center(page, "#a article");
+    await send("touchStart", start);
+    await expect(page.locator("#palette.ui-draggable-armed")).toHaveCount(1);
+    await send("touchMove", { x: start.x + 40, y: start.y });
+    const helper = page.locator(".ui-draggable-dragging");
+    await expect(helper).toHaveCount(1);
+    await page.evaluate(({ x, y, touched }) => {
+      const hit = document.elementFromPoint(x, y)!;
+      const target = touched === "an element" ? hit : hit.firstChild!;
+      const touch = new Touch({ identifier: 9, target, clientX: x, clientY: y });
+      target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch], changedTouches: [touch] }));
+      if (touched === "removed text") (target as Text).remove();
+      window.probes.a!.adapter.destroy();
+    }, { ...second, touched });
+    const before = (await helper.boundingBox())!.x;
+    await send("touchMove", { x: start.x + 140, y: start.y });
+    await settle(page);
+    expect((await helper.boundingBox())!.x - before).toBeCloseTo(100, 0);
+    await send("touchEnd");
+    await expect(helper).toHaveCount(0);
+  });
+}
+
+test("destroying a grid from another grid's resize start keeps that touch resize @mobile-touch", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 700 });
   await mountGrids(page, true);
-  await page.evaluate(() => {
-    const palette = document.createElement("div");
-    palette.id = "palette";
-    palette.className = "grid-stack-item";
-    palette.style.cssText = "position:absolute;top:500px;left:20px;width:80px;height:40px;background:#ccc";
-    document.body.append(palette);
-    const { setupDragIn } = window.probes.a!.adapter.grid.constructor as unknown as {
-      setupDragIn: (items: HTMLElement[], options: object) => void;
-    };
-    setupDragIn([palette], { helper: "clone", appendTo: "body" });
-  });
+  await page.evaluate(async url => {
+    const { createDashboardGridAdapter } = await import(/* @vite-ignore */ `${url}/gridstack/adapter.ts`);
+    const probe = window.probes.b!;
+    probe.adapter.destroy();
+    probe.adapter = createDashboardGridAdapter(probe.element, {
+      columns: 6, gridId: "b", widgets: [{ id: "b1", layout: { id: "b1", x: 0, y: 0, w: 2, h: 1 } }],
+      engineOptions: { cellHeight: 60, animate: false, float: true, alwaysShowResizeHandle: true },
+      onBeforeResize: () => window.probes.a!.adapter.destroy(),
+      onLayoutCommit: () => { probe.commits += 1; },
+    });
+  }, sourceUrl);
+  await expect(page.locator("#b .ui-resizable-se")).toHaveCount(1);
   const session = await page.context().newCDPSession(page);
-  const send = (type: "touchStart" | "touchMove" | "touchEnd", ...points: { x: number; y: number }[]) =>
-    session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((point, id) => ({ id, ...point })) });
-  const first = await center(page, "#a article");
-  await send("touchStart", first);
-  await expect(page.locator("#a .ui-draggable-armed")).toHaveCount(1);
-  for (let step = 1; step <= 6; step += 1) await send("touchMove", { x: first.x + 10 * step, y: first.y });
-  await send("touchEnd");
-  await settle(page);
-
-  const start = await center(page, "#palette");
-  const second = await center(page, "#a article");
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ id: 1, ...point }] : [] });
+  const start = await center(page, "#b .ui-resizable-se");
   await send("touchStart", start);
-  await expect(page.locator("#palette.ui-draggable-armed")).toHaveCount(1);
-  await send("touchMove", { x: start.x + 40, y: start.y });
-  const helper = page.locator(".ui-draggable-dragging");
-  await expect(helper).toHaveCount(1);
-  await page.evaluate(({ x, y }) => {
-    const target = document.elementFromPoint(x, y)!;
-    const touch = new Touch({ identifier: 9, target, clientX: x, clientY: y });
+  await expect(page.locator("#b .ui-resizable-armed")).toHaveCount(1);
+  await page.evaluate(() => {
+    const target = window.probes.a!.item.firstElementChild!;
+    const touch = new Touch({ identifier: 9, target, clientX: 20, clientY: 130 });
     target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch], changedTouches: [touch] }));
-    window.probes.a!.adapter.destroy();
-  }, second);
-  const before = (await helper.boundingBox())!.x;
-  await send("touchMove", { x: start.x + 140, y: start.y });
-  await settle(page);
-  expect((await helper.boundingBox())!.x - before).toBeCloseTo(100, 0);
+  });
+  for (let step = 1; step <= 10; step += 1) {
+    await send("touchMove", { x: start.x + 10 * step, y: start.y });
+    await settle(page);
+  }
   await send("touchEnd");
-  await expect(helper).toHaveCount(0);
+  await settle(page);
+  expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 0, y: 0, w: 4, h: 1 }], commits: 1, drops: 0 });
 });
 
 for (const framework of ["react", "vue"] as const) {
