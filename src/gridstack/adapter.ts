@@ -293,7 +293,8 @@ export function createDashboardGridAdapter<TData>(
     return resolved;
   };
   const acceptExternalWidget = (sourceElement: Element) => {
-    const accepted = Boolean(resolveAcceptedDropSource(sourceElement));
+    // The acceptance callback may destroy this grid.
+    const accepted = Boolean(resolveAcceptedDropSource(sourceElement)) && !destroyed;
     resolveDashboardDropSource<TData>(sourceElement, currentOptions.gridId?.trim() ?? "")
       ?.onTargetAcceptance?.(element, accepted);
     if (accepted) {
@@ -303,6 +304,7 @@ export function createDashboardGridAdapter<TData>(
       // elsewhere. Its own mouseup listener (touch is simulated as mouse) was
       // registered at mousedown, so a real drop has already been handled here.
       document.addEventListener("mouseup", settleAcceptedExternalSource, true);
+      document.addEventListener("keydown", settleCancelledExternalSource);
     }
     return accepted;
   };
@@ -310,12 +312,18 @@ export function createDashboardGridAdapter<TData>(
     pendingAcceptedExternalSource = undefined;
     pendingAcceptedHovers.delete(settleAcceptedExternalSource);
     document.removeEventListener("mouseup", settleAcceptedExternalSource, true);
+    document.removeEventListener("keydown", settleCancelledExternalSource);
   };
   const settleAcceptedExternalSource = () => {
     if (!pendingAcceptedExternalSource) return;
     clearAcceptedExternalSource();
     // The hover may have displaced this grid's widgets without a change event.
     runSync(appliedOptions, currentOptions);
+  };
+  // Escape ends the drag without a mouseup. GridStack's own keydown listener was
+  // registered at dragstart, so the drag is already over when this one runs.
+  const settleCancelledExternalSource = () => {
+    if (!DDManager.dragElement) settleAcceptedExternalSource();
   };
   const adapterOptionOverrides = (candidateOptions: DashboardGridAdapterOptions<TData>) => ({
     acceptWidgets: candidateOptions.acceptExternalWidgets ? acceptExternalWidget : undefined,
@@ -1139,12 +1147,16 @@ export function createDashboardGridAdapter<TData>(
   };
   function forgetTouches(event: Event) {
     [...(event as TouchEvent).changedTouches].forEach(({ identifier, target }) => {
+      // Ignore the stand-in touch another adapter sends to cancel a gesture.
+      if (activeTouches.get(identifier) !== target) return;
       activeTouches.delete(identifier);
       if (![...activeTouches.values()].includes(target)) unlistenTouchTarget(target);
     });
   }
   /** False while the gesture is on another grid's widget, which that adapter owns. */
-  const ownsTouch = (target: EventTarget) => {
+  const ownsTouch = (touched: EventTarget) => {
+    // A touch may start on a text node, which its renderer may have removed since.
+    const target = touched instanceof Text ? touched.parentElement ?? document.documentElement : touched;
     if (!(target instanceof Element)) return true;
     const gridOf = (node: Element) => node.closest(".grid-stack-item")?.closest(".grid-stack");
     // GridStack follows one gesture at a time, which may belong to another finger
