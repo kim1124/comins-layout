@@ -1,4 +1,4 @@
-import { DDManager, GridStack, GridStackEngine } from "gridstack";
+import { DDManager, DDResizableHandle, GridStack, GridStackEngine } from "gridstack";
 import type {
   CompactOptions,
   GridItemHTMLElement,
@@ -32,6 +32,9 @@ import {
   resolveDashboardDropSource,
   type DashboardResolvedDropSource,
 } from "./transfer-registry";
+
+/** GridStack 13.3's fixed long press delay, in milliseconds. */
+const LONG_PRESS_DELAY = 300;
 
 export type DashboardGridAdapterOptions<TData = unknown> = DashboardGridOptionInput & {
   widgets: DashboardWidget<TData>[];
@@ -1140,12 +1143,18 @@ export function createDashboardGridAdapter<TData>(
       if (![...activeTouches.values()].includes(target)) unlistenTouchTarget(target);
     });
   }
-  /** False for a gesture on a nested grid's widget, which that grid's adapter owns. */
+  /** False while the gesture is on another grid's widget, which that adapter owns. */
   const ownsTouch = (target: EventTarget) => {
     if (!(target instanceof Element)) return true;
-    // A nested widget that cannot move lets its parent widget take the gesture.
-    const gesture = target.closest(".ui-draggable-armed, .ui-draggable-dragging, .ui-resizable-armed, .ui-resizable-resizing");
-    const owner = (gesture ?? target).closest(".grid-stack-item")?.closest(".grid-stack");
+    const gridOf = (node: Element) => node.closest(".grid-stack-item")?.closest(".grid-stack");
+    // GridStack follows one gesture at a time, which may belong to another finger
+    // or, when a nested widget cannot move, to its parent widget.
+    const active = ".ui-draggable-armed, .ui-draggable-dragging, .ui-resizable-armed, .ui-resizable-resizing";
+    const gesture = target.closest(active);
+    const other = gesture ? null : document.querySelector(active);
+    // Another finger's gesture may also be a palette item outside every grid.
+    if (other) return gridOf(other) === element;
+    const owner = gridOf(gesture ?? target);
     return !owner || owner === element;
   };
   const rememberTouches = (event: TouchEvent) => {
@@ -1169,16 +1178,49 @@ export function createDashboardGridAdapter<TData>(
     return DDManager.dropElement !== hovered;
   };
 
+  const cancelTouch = (target: EventTarget) => {
+    // The simulated mouseup goes to an inert node, so this only clears the
+    // touch state; it cannot finish the drag as a drop on another grid.
+    const touch = new Touch({ identifier: 0, target: document.createElement("div") });
+    target.dispatchEvent(new TouchEvent("touchcancel", { bubbles: true, changedTouches: [touch] }));
+  };
+
+  /** Clears the touch mark even when the pressed widget's own listeners are gone. */
+  const releaseTouchMark = () => {
+    // Only an element that took the press can clear the mark, so lend it one. A
+    // resize handle, unlike a draggable, does not blur the focused element.
+    const sink = document.createElement("div");
+    const handle = new DDResizableHandle(sink, "se", { element: sink });
+    sink.dispatchEvent(new MouseEvent("mousedown"));
+    cancelTouch(sink);
+    handle.destroy();
+  };
+
+  /**
+   * Nested grids each start a long press timer, but GridStack can only cancel the
+   * last one. The other still marks the touch as handled when it fires, and with
+   * its widget gone nothing would ever clear that mark.
+   */
+  const absorbLateLongPress = (target: EventTarget) => {
+    const absorb = (event: Event) => {
+      if (event.isTrusted) return;
+      event.stopImmediatePropagation();
+      releaseTouchMark();
+    };
+    target.addEventListener("mousedown", absorb, true);
+    // Queued after the pending timer, which has the same delay but started earlier.
+    window.setTimeout(() => target.removeEventListener("mousedown", absorb, true), LONG_PRESS_DELAY);
+  };
+
   const releaseActiveGesture = () => {
     const touchTargets = new Set(activeTouches.values());
     activeTouches.clear();
     touchTargets.forEach((target) => {
       unlistenTouchTarget(target);
       if (!ownsTouch(target) || typeof TouchEvent !== "function" || typeof Touch !== "function") return;
-      // The simulated mouseup goes to an inert node, so this only clears the
-      // touch state; it cannot finish the drag as a drop on another grid.
-      const touch = new Touch({ identifier: 0, target: document.createElement("div") });
-      target.dispatchEvent(new TouchEvent("touchcancel", { bubbles: true, changedTouches: [touch] }));
+      cancelTouch(target);
+      releaseTouchMark();
+      absorbLateLongPress(target);
     });
     const item = isInteracting ? activeInteractionItem : undefined;
     if (!item) {
@@ -1191,8 +1233,16 @@ export function createDashboardGridAdapter<TData>(
     // Leave a hovered grid first; otherwise ending the drag drops the item there.
     // Leaving a nested grid enters its parent, so repeat until nothing changes.
     while (DDManager.dropElement && DDManager.dropElement.el !== element && leaveHoveredGrid());
-    GridStack.getDD().draggable(item, "destroy").resizable(item, "destroy");
-    [...pendingAcceptedHovers].forEach((settle) => settle());
+    // Ending a resize restores the parent's style, so a widget that was already
+    // removed needs a stand-in parent.
+    const standIn = item.parentElement ? undefined : document.createElement("div");
+    standIn?.append(item);
+    try {
+      GridStack.getDD().draggable(item, "destroy").resizable(item, "destroy");
+    } finally {
+      if (item.parentElement === standIn) item.remove();
+      [...pendingAcceptedHovers].forEach((settle) => settle());
+    }
   };
 
   grid.on("change", changeHandler);

@@ -417,6 +417,134 @@ test("react reports a widget added in the same batch when clearing @firefox-pari
 });
 
 for (const framework of ["react", "vue"] as const) {
+  for (const kind of ["drag", "resize"] as const) {
+    for (const removed of ["the grid", "the widget, then the grid"] as const) {
+      test(`${framework} removing ${removed} during a ${kind} leaves the page usable @firefox-parity`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on("pageerror", error => errors.push(error.message));
+        page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+        await page.goto("/browser-probe.html");
+        await page.evaluate(async ({ url, framework }) => (await import(/* @vite-ignore */ url)).mountInterrupted(framework),
+          { url: `/@fs${process.cwd()}/test/playwright/fixtures/interrupted-gesture.ts`, framework });
+        for (const id of ["a", "b"]) await expect(page.locator(`#${id} .ui-resizable-se`)).toHaveCount(1);
+        const start = await center(page, kind === "drag" ? "#a .comins-grid-layout-widget__title" : "#a .ui-resizable-se");
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(start.x + 60, start.y, { steps: 6 });
+        await expect(page.locator("#a .grid-stack-placeholder")).toHaveCount(1);
+        if (removed !== "the grid") {
+          await page.evaluate(() => window.interrupted.removeWidget());
+          await expect(page.locator("#a [data-widget-id=a1]")).toHaveCount(0);
+        }
+        await page.evaluate(() => window.interrupted.show(false));
+        await expect(page.locator("#a .grid-stack")).toHaveCount(0);
+        await page.mouse.move(start.x + 80, start.y);
+        await page.mouse.up();
+        await settle(page);
+        expect(await page.evaluate(() => window.interrupted.commits.b!.length)).toBe(0);
+
+        const own = await center(page, "#b .comins-grid-layout-widget__title");
+        await page.mouse.move(own.x, own.y);
+        await page.mouse.down();
+        await page.mouse.move(own.x + 150, own.y, { steps: 12 });
+        await page.mouse.up();
+        await settle(page);
+        expect(await page.evaluate(() => window.interrupted.commits.b!.map(({ widgets }) => widgets.map(({ x }) => x)))).toEqual([[3]]);
+
+        await page.evaluate(() => window.interrupted.show(true));
+        if (removed === "the grid") {
+          await expect(page.locator("#a .ui-resizable-se")).toHaveCount(1);
+          const again = await center(page, "#a .comins-grid-layout-widget__title");
+          await page.evaluate(() => { window.interrupted.commits.a!.length = 0; });
+          await page.mouse.move(again.x, again.y);
+          await page.mouse.down();
+          await page.mouse.move(again.x + 150, again.y, { steps: 12 });
+          await page.mouse.up();
+          await settle(page);
+          expect(await page.evaluate(() => window.interrupted.commits.a!.map(({ widgets }) => widgets.map(({ x }) => x)))).toEqual([[3]]);
+        }
+        expect(errors).toEqual([]);
+      });
+    }
+  }
+}
+
+for (const order of [["b", "c"], ["c", "b"]]) {
+  test(`destroying nested grids (${order.join(" then ")}) while waiting for a long press frees other grids @mobile-touch`, async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    await mountGrids(page, true, { w: 6, h: 4 });
+    await mountNested(page, true);
+    await settle(page);
+    const session = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ id: 1, ...point }] : [] });
+    await page.evaluate(names => window.probes.c!.item.addEventListener("touchstart", () =>
+      setTimeout(() => names.forEach(name => window.probes[name]!.adapter.destroy())), { once: true }), order);
+    await send("touchStart", await center(page, "#c article"));
+    // The app may focus its next view right away.
+    await page.evaluate(() => {
+      const input = document.createElement("input");
+      input.id = "next";
+      document.body.append(input);
+      input.focus();
+    });
+    // Outlast GridStack's 300ms long press timer.
+    await page.waitForTimeout(450);
+    await expect(page.locator("#next")).toBeFocused();
+    await send("touchEnd");
+    await settle(page);
+    const start = await center(page, "#a article");
+    await send("touchStart", start);
+    await expect(page.locator("#a .ui-draggable-armed")).toHaveCount(1);
+    for (let step = 1; step <= 10; step += 1) {
+      await send("touchMove", { x: start.x + 16.5 * step, y: start.y });
+      await settle(page);
+    }
+    await send("touchEnd");
+    await settle(page);
+    expect(await read(page, "a")).toEqual({ layouts: [{ id: "a1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+  });
+}
+
+test("destroying a grid under a second finger leaves another grid's drag alone @mobile-touch", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 700 });
+  await mountGrids(page, true);
+  const session = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", ...points: { x: number; y: number }[]) =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((point, id) => ({ id, ...point })) });
+  const drag = async (from: number, to: number, start: { x: number; y: number }) => {
+    for (let step = 1; step <= 8; step += 1) {
+      await send("touchMove", { x: start.x + from + ((to - from) * step) / 8, y: start.y });
+      await settle(page);
+    }
+  };
+  // A finished drag leaves GridStack's own touch listeners on a1.
+  const first = await center(page, "#a article");
+  await send("touchStart", first);
+  await expect(page.locator("#a .ui-draggable-armed")).toHaveCount(1);
+  await drag(0, 60, first);
+  await send("touchEnd");
+  await settle(page);
+
+  const start = await center(page, "#b article");
+  const second = await center(page, "#a article");
+  await send("touchStart", start);
+  await expect(page.locator("#b .ui-draggable-armed")).toHaveCount(1);
+  await drag(0, 60, start);
+  await page.evaluate(({ x, y }) => {
+    // Only a1 needs to see this finger; a real one would pause b's moves.
+    const target = document.elementFromPoint(x, y)!;
+    const touch = new Touch({ identifier: 9, target, clientX: x, clientY: y });
+    target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch], changedTouches: [touch] }));
+    window.probes.a!.adapter.destroy();
+  }, second);
+  await drag(60, 165, start);
+  await send("touchEnd");
+  await settle(page);
+  expect(await read(page, "b")).toEqual({ layouts: [{ id: "b1", x: 3, y: 0, w: 2, h: 1 }], commits: 1, drops: 0 });
+});
+
+for (const framework of ["react", "vue"] as const) {
   test(`${framework} willItFit keeps the queried layout unchanged @firefox-parity`, async ({ page }) => {
     await page.goto("/browser-probe.html");
     const result = await page.evaluate(async ({ url, framework }) => {
@@ -424,5 +552,78 @@ for (const framework of ["react", "vue"] as const) {
       return checkWillItFit(framework);
     }, { url: `/@fs${process.cwd()}/test/playwright/fixtures/will-it-fit.ts`, framework });
     expect(result).toEqual({ fits: true, tooTall: false, keys: ["x", "y", "w", "h"] });
+  });
+}
+
+test("destroying a grid under a second finger leaves a palette drag alone @mobile-touch", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 700 });
+  await mountGrids(page, true);
+  await page.evaluate(() => {
+    const palette = document.createElement("div");
+    palette.id = "palette";
+    palette.className = "grid-stack-item";
+    palette.style.cssText = "position:absolute;top:500px;left:20px;width:80px;height:40px;background:#ccc";
+    document.body.append(palette);
+    const { setupDragIn } = window.probes.a!.adapter.grid.constructor as unknown as {
+      setupDragIn: (items: HTMLElement[], options: object) => void;
+    };
+    setupDragIn([palette], { helper: "clone", appendTo: "body" });
+  });
+  const session = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", ...points: { x: number; y: number }[]) =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((point, id) => ({ id, ...point })) });
+  const first = await center(page, "#a article");
+  await send("touchStart", first);
+  await expect(page.locator("#a .ui-draggable-armed")).toHaveCount(1);
+  for (let step = 1; step <= 6; step += 1) await send("touchMove", { x: first.x + 10 * step, y: first.y });
+  await send("touchEnd");
+  await settle(page);
+
+  const start = await center(page, "#palette");
+  const second = await center(page, "#a article");
+  await send("touchStart", start);
+  await expect(page.locator("#palette.ui-draggable-armed")).toHaveCount(1);
+  await send("touchMove", { x: start.x + 40, y: start.y });
+  const helper = page.locator(".ui-draggable-dragging");
+  await expect(helper).toHaveCount(1);
+  await page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y)!;
+    const touch = new Touch({ identifier: 9, target, clientX: x, clientY: y });
+    target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch], changedTouches: [touch] }));
+    window.probes.a!.adapter.destroy();
+  }, second);
+  const before = (await helper.boundingBox())!.x;
+  await send("touchMove", { x: start.x + 140, y: start.y });
+  await settle(page);
+  expect((await helper.boundingBox())!.x - before).toBeCloseTo(100, 0);
+  await send("touchEnd");
+  await expect(helper).toHaveCount(0);
+});
+
+for (const framework of ["react", "vue"] as const) {
+  test(`${framework} removing a widget held by its resize handle, then the grid, frees other grids @mobile-touch`, async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    await page.goto("/browser-probe.html");
+    await page.evaluate(async ({ url, framework }) => (await import(/* @vite-ignore */ url)).mountInterrupted(framework),
+      { url: `/@fs${process.cwd()}/test/playwright/fixtures/interrupted-gesture.ts`, framework });
+    for (const id of ["a", "b"]) await expect(page.locator(`#${id} .ui-resizable-se`)).toHaveCount(1);
+    const session = await page.context().newCDPSession(page);
+    const send = (type: "touchStart" | "touchEnd", ...touchPoints: { x: number; y: number }[]) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints });
+    // A trusted press on this page's own widget underneath would hide the problem.
+    await page.locator("[data-widget-id=probe]").evaluate(element => { (element.parentElement as HTMLElement).style.display = "none"; });
+    await send("touchStart", await center(page, "#a .ui-resizable-se"));
+    await expect(page.locator("#a .ui-resizable-armed")).toHaveCount(1);
+    await page.evaluate(() => window.interrupted.removeWidget());
+    await expect(page.locator("#a [data-widget-id=a1]")).toHaveCount(0);
+    await page.evaluate(() => window.interrupted.show(false));
+    await expect(page.locator("#a .grid-stack")).toHaveCount(0);
+    await send("touchEnd");
+    await settle(page);
+    // Press the lower left corner; a finger near the title snaps to its buttons.
+    const box = (await page.locator("#b .grid-stack-item").boundingBox())!;
+    await send("touchStart", { x: box.x + 14, y: box.y + box.height - 10 });
+    await expect(page.locator("#b .ui-draggable-armed")).toHaveCount(1);
+    await send("touchEnd");
   });
 }
