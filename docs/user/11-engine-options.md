@@ -23,7 +23,7 @@ Use `engineOptions` for the supported GridStack configuration surface. Keep prod
 
 | Field | Purpose |
 | --- | --- |
-| `cellHeight` | Cell height as one non-negative number/dimension or `auto`/`initial`; package default is `96` |
+| `cellHeight` | Cell height as one non-negative number/dimension or `auto`/`initial`; unlike `margin`, it rejects multiple values such as `"96px 10px"`; package default is `96` |
 | `margin` | Non-negative GridStack margin dimension; package default is `8` |
 | `float` | Preserves vertical gaps when `true`; `false` compacts upward and is the package default |
 | `animate` | Enables GridStack transition animation |

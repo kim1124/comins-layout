@@ -39,7 +39,7 @@ Read the API reference in this order: purpose, live example, minimal code, detai
 
 The internal `/readme-demo` route is a deterministic browser fixture used to regenerate README animations. It is not a consumer example or a supported package route.
 
-The five feature animations in the README and topic guides use compact React fixtures. The [capture notes](../assets/README.md) identify their scenes, source revision, and regeneration procedure. The absolute README image URLs reflect the assets published to GitHub. The guides describe `0.3.1`. The GIFs were recorded with `0.3.0`, published on 2026-10-12 (UTC).
+The five feature animations in the README and topic guides use compact React fixtures. The [capture notes](../assets/README.md) identify their scenes, source revision, and regeneration procedure. The absolute README image URLs reflect the assets published to GitHub. The guides describe `0.3.2`. The GIFs were recorded with `0.3.0`, published on 2026-10-12 (UTC).
 
 When a guide and an example appear to disagree, treat the current exported TypeScript declarations and focused repository tests as the implementation contract, then report the documentation discrepancy as an issue.
 

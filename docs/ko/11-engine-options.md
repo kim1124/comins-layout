@@ -37,6 +37,8 @@ Widget의 `sizeToContent`와 `resizeToContentParent`로 item별 content sizing�
 
 엔진 `lazyLoad` 필드는 `0.2.x` 전반에 유지되는 deprecated 호환 mapping이며 React content를 지연하지 않습니다. 신규 코드는 `lazyRenderWidget`과 widget `lazyLoad`를 사용합니다.
 
+`cellHeight`에는 음수가 아닌 숫자나 단위가 있는 값 하나, 또는 `auto`·`initial`을 지정합니다. `margin`과 달리 `"96px 10px"`처럼 여러 값을 지정할 수 없습니다.
+
 유효하지 않은 지원 설정은 `DashboardGridConfigurationError`를 발생시킵니다. 목록에 없는 GridStack option은 의도적으로 pass-through하지 않습니다.
 
 이 예제는 cellHeight=1px을 사용하여 헤더·여백·줄바꿈을 포함한 실제 콘텐츠 높이에 1px 단위로 맞춥니다. 항목 추가·삭제 시 실제 요소 높이만큼 증감하며, 저장되는 h도 1px 단위입니다. 항목 하나를 그리드 한 칸으로 환산하지 않습니다.
