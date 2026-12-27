@@ -1,5 +1,16 @@
 # comins-grid-layout
 
+## 0.3.2
+
+No API renames or stored format changes. A `cellHeight` string that GridStack cannot parse now fails validation instead of failing later.
+
+- Keep the next move, resize or programmatic change in a grid after another grid's widget hovers over it and is released elsewhere or cancelled with Escape. The hovered grid also restores widgets that the hover pushed aside.
+- Destroying a grid during a drag or resize now ends the gesture on the widget itself. Touch dragging keeps working in the page's other grids, a hovered grid (nested grids included) receives no drop, and the renderer keeps its widget element.
+- Destroying a grid while another grid's widget hovers over it hands the widget back to its own grid. Previously the widget was missing from that grid's next committed layout. The same applies when the `acceptExternalWidgets` callback destroys its own grid, including on release.
+- `willItFit` no longer adds a field to the layout object passed to it, so frozen inputs work with `maxRow`.
+- Reject `cellHeight` strings that GridStack cannot parse, such as `"96px 10px"`, with `DashboardGridConfigurationError`. They previously passed validation and failed later with a GridStack error. `margin` still accepts multiple values.
+- The React `widgets:clear` mutation event includes widgets added earlier in the same batch.
+
 ## 0.3.1
 
 ### Migration

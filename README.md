@@ -13,7 +13,7 @@
 Use the React or Vue renderer to display widgets and keep layout state in your
 application. The framework-independent Core exposes serializable state helpers.
 
-This README covers `0.3.1`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#031)
+This README covers `0.3.2`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032)
 for version changes and migration details. The npm package includes the guide index
 at `docs/README.md`, English and Korean guides in `docs/user` and `docs/ko`, and the
 component API reference in `docs/03-component-api-draft.md`.

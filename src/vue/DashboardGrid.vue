@@ -99,7 +99,7 @@ defineExpose<DashboardGridHandle>({
   getRowCount: () => connection.getAdapter()?.grid.getRow() ?? null,
   getFloat: () => connection.getAdapter()?.grid.getFloat() ?? null,
   isAreaEmpty: layout => connection.getAdapter()?.grid.isAreaEmpty(layout.x, layout.y, layout.w, layout.h) ?? null,
-  willItFit: layout => connection.getAdapter()?.grid.willItFit(layout) ?? null,
+  willItFit: layout => connection.getAdapter()?.grid.willItFit({ ...layout }) ?? null,
   refresh: () => connection.getAdapter()?.refresh(),
   compact: (layout, doSort) => connection.getAdapter()?.compact(layout, doSort) ?? null,
   commitLayout: () => connection.getAdapter()?.commit() ?? null,

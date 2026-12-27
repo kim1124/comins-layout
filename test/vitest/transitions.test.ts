@@ -20,6 +20,14 @@ describe("shared dashboard transitions", () => {
     expect(acknowledged.nextMutationSequence).toBe(3);
   });
 
+  it("reports every widget cleared in the same batch, including one added just before", () => {
+    const initial = createDashboardGridInternalState({ columns: 12, widgets: [widget] });
+    const added = reduce(initial, { type: "transition", action: { type: "add", widget: { id: "b", layout: { id: "b", x: 4, y: 0, w: 4, h: 2 } } }, mutation: { kind: "widget:add", widgetIds: ["b"] } });
+    // Commands created before the add still hold the older widget list.
+    const cleared = reduce(added, { type: "transition", action: { type: "clear" }, mutation: { kind: "widgets:clear" } });
+    expect(cleared.mutations.at(-1)?.event).toMatchObject({ kind: "widgets:clear", widgetIds: ["a", "b"], snapshot: { widgets: [] } });
+  });
+
   it("preserves identity for a rejected maximize and does not enqueue a mutation", () => {
     const initial = createDashboardGridInternalState({ columns: 12, widgets: [widget] });
     const result = reduce(initial, { type: "transition", action: { type: "maximize", id: "missing" }, mutation: { kind: "widget:update" } });

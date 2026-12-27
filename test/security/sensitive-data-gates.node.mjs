@@ -70,7 +70,7 @@ test('references the canonical Contract without copying common policy', () => {
     security,
     /Before 1\.0\.0, only the latest published version receives security fixes\./,
   );
-  assert.equal(packageJson.version, '0.3.1');
+  assert.equal(packageJson.version, '0.3.2');
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[''].version, packageJson.version);
   assert.match(security, /Latest verified published version: `0\.3\.0`/);

@@ -1,12 +1,12 @@
 # comins-grid-layout Docs
 
-이 디렉터리는 `comins-grid-layout` 0.3.1 기준 사용자 가이드, 패키지 설계, public API, 검증 기준을 관리한다.
+이 디렉터리는 `comins-grid-layout` 0.3.2 기준 사용자 가이드, 패키지 설계, public API, 검증 기준을 관리한다.
 
-변경 범위와 마이그레이션 안내는 [0.3.1 변경 이력](../CHANGELOG.md#031)을 따른다. 복원 전에 저장된 위젯의 ID 중복과 좌표의 유효성을 확인한다.
+변경 범위는 [0.3.2 변경 이력](../CHANGELOG.md#032)을 따른다. 0.3.0 이하에서 올리면 [0.3.1 마이그레이션 안내](../CHANGELOG.md#031)도 확인한다. 복원 전에 저장된 위젯의 ID 중복과 좌표의 유효성을 확인한다.
 
 ## 사용자 가이드
 
-**0.3.1** `/core`·`/react`·`/vue` 범위는 [국문 Core/Vue 가이드](ko/15-core-and-vue.md)와 [영문 가이드](user/15-core-and-vue.md)에 별도로 기록한다. `/api`의 프레임워크 선택은 checkout의 React/Vue 실행 예제를 전환한다.
+**0.3.2** `/core`·`/react`·`/vue` 범위는 [국문 Core/Vue 가이드](ko/15-core-and-vue.md)와 [영문 가이드](user/15-core-and-vue.md)에 별도로 기록한다. `/api`의 프레임워크 선택은 checkout의 React/Vue 실행 예제를 전환한다.
 
 공통 Playground는 `/examples/widget/basic/react`, `/examples/widget/basic/vue`로 진입한다. 예제 메뉴·언어·코드 패널을 공유하고 React/Vue 탭은 초기화된 독립 renderer로 전환한다. 같은 예제는 초기 위젯·배치·컬럼·셀 높이·주요 옵션을 통일한다. API 상세 표도 선택한 프레임워크의 콜백 또는 emit/slot 표기를 사용한다. 기존 React 예제 링크는 유지한다.
 
@@ -31,7 +31,7 @@
 
 - `01-requirements.md`: 사용자 요구사항을 패키지 관점으로 정리한 문서
 - `02-architecture.md`: React 어댑터, GridStack 엔진, transfer, lazy content 경계와 상태 모델 구조
-- `03-component-api-draft.md`: 파일명은 유지하지만 내용은 `0.3.1` current 컴포넌트·훅 API reference
+- `03-component-api-draft.md`: 파일명은 유지하지만 내용은 `0.3.2` current 컴포넌트·훅 API reference
 - `assets/README.md`: README GIF의 촬영 소스, 버전, 재생성 및 검증 방법
 - `04-verification-strategy.md`: Vitest, Playwright, 빌드 검증 기준
 - `05-open-questions.md`: resolved product decisions, explicit unsupported behavior, and provider-side boundaries

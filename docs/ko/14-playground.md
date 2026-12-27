@@ -37,7 +37,7 @@ API reference는 기능 설명 → 직접 실행 → 최소 적용 코드 → �
 
 `/readme-demo`는 README GIF 재생성을 위한 내부 deterministic fixture이며 소비자 예제 또는 지원 package route가 아닙니다.
 
-README와 기능별 가이드에는 React의 기능별 축약 화면을 촬영한 GIF 5개가 있습니다. [촬영 안내](../assets/README.md)에서 촬영 장면, 기준 리비전, 재생성 절차를 확인할 수 있습니다. README의 절대 이미지 URL은 GitHub에 공개된 파일을 표시합니다. 가이드는 `0.3.1` 기준입니다. GIF는 2026-10-12(UTC)에 npm에 공개된 `0.3.0`으로 촬영했습니다.
+README와 기능별 가이드에는 React의 기능별 축약 화면을 촬영한 GIF 5개가 있습니다. [촬영 안내](../assets/README.md)에서 촬영 장면, 기준 리비전, 재생성 절차를 확인할 수 있습니다. README의 절대 이미지 URL은 GitHub에 공개된 파일을 표시합니다. 가이드는 `0.3.2` 기준입니다. GIF는 2026-10-12(UTC)에 npm에 공개된 `0.3.0`으로 촬영했습니다.
 
 가이드와 예제의 내용이 다르면 현재 export된 TypeScript declaration과 focused test를 구현 계약으로 확인한 뒤 문서 오류를 이슈로 보고합니다.
 
