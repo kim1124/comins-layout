@@ -46,7 +46,7 @@ export function AdvancedGrid() {
 
 - `getColumnCount`, `getRowCount`, and `getFloat` query current engine state. `getRowCount` includes `minRow`; it is not the maximum capacity.
 - `isAreaEmpty` checks whether an `x`, `y`, `w`, `h` area is free of existing widgets.
-- `willItFit` checks whether an added widget can fit within the `maxRow` height limit after engine rearrangement. It is not an empty-area check and always returns `true` when no `maxRow` limit is set.
+- `willItFit` checks whether an added widget can fit within the `maxRow` height limit after engine rearrangement. It is not an empty-area check and always returns `true` when no `maxRow` limit is set. Since 0.3.2 it leaves the layout object you pass unchanged, so frozen objects also work with `maxRow`.
 - `refresh` remeasures content and refreshes handles, committing corrected geometry after active interaction finishes; hook users normally call `refreshLayout` and pass `refreshVersion` as `refreshKey`.
 - `compact` invokes GridStack compaction, emits the controlled commit, and returns the resulting layout snapshot.
 - `commitLayout` emits/deduplicates the current controlled snapshot and returns it.

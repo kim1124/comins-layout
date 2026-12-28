@@ -1,5 +1,7 @@
 # comins-grid-layout
 
+[한국어 가이드](https://github.com/kim1124/comins-layout/blob/main/docs/ko/01-quick-start.md) · [English guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/01-quick-start.md)
+
 <a href="https://comins-website.vercel.app/ko/"><img src="https://raw.githubusercontent.com/kim1124/comins-layout/main/example/public/comins-symbol.svg" width="64" height="64" alt="Comins brand website" /></a>
 
 [Comins Brand](https://comins-website.vercel.app/ko/)
@@ -13,10 +15,32 @@
 Use the React or Vue renderer to display widgets and keep layout state in your
 application. The framework-independent Core exposes serializable state helpers.
 
-This README covers `0.3.2`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032)
-for version changes and migration details. The npm package includes the guide index
-at `docs/README.md`, English and Korean guides in `docs/user` and `docs/ko`, and the
-component API reference in `docs/03-component-api-draft.md`.
+## Demo
+
+### Palette and grid transfer
+
+![Palette and grid transfer between controlled dashboards](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-transfer.gif)
+
+### Responsive columns with layout persistence
+
+![Responsive columns with per-column layout persistence](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-responsive-persistence.gif)
+
+The recordings use the React renderer and were made with 0.3.0.
+
+## What's new in 0.3.2
+
+No API renames or stored format changes. This release fixes interrupted drags and
+two smaller API behaviors, and checks `cellHeight` earlier.
+
+- **Check your `cellHeight` strings.** Values that GridStack cannot parse, such as `"96px 10px"`, now throw `DashboardGridConfigurationError` during validation. `margin` still accepts multiple values.
+- **Cancelled drags:** a grid keeps its next move, resize, or programmatic change after another grid's widget hovers over it and is released elsewhere or cancelled with Escape. Widgets that the hover pushed aside return to their places.
+- **Grids removed during a drag or resize:** the gesture ends without a drop on another grid, nested grids included. The renderer keeps its widget element, and touch dragging keeps working in the page's other grids. If a widget from another grid is hovering over the removed grid, it goes back to its own grid, even when the `acceptExternalWidgets` callback removes the grid on release.
+- **`willItFit`** no longer adds a field to the layout you pass, so frozen objects work with `maxRow`.
+- **`widgets:clear`** mutation events in React include widgets added earlier in the same batch.
+
+Upgrading from 0.3.0 or earlier? Read the [0.3.1 migration notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#031)
+before restoring saved layouts. See the [0.3.2 release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032)
+for details.
 
 ## Installation
 
@@ -121,6 +145,14 @@ Bind `@columns-change="commands.setColumns"` when using responsive columns.
 The [Core and Vue guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/15-core-and-vue.md) covers slots,
 responsive state, and lifecycle.
 
+### Widget IDs and layout values
+
+Widget IDs must be unique in initial and restored state, and `x`, `y`, `w`, and `h`
+must be finite numbers; otherwise state creation throws `RangeError`. Finite
+decimals are rounded. `addWidget` with an existing ID replaces that widget, while
+explicit insertion returns `duplicate-id`. The [controlled state guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md)
+covers placement within `maxRow` and saving one-column layouts.
+
 ## Features
 
 - Add, update, resize, restore, remove, arrange, and reset widgets through state commands.
@@ -130,14 +162,6 @@ responsive state, and lifecycle.
 - Size widget height to content, defer the initial widget content mount, and tune supported GridStack options. Use the advanced handle for engine-level queries and controlled commits.
 - The Chromium resource gate covers 100 widgets and repeated runtime column changes.
 
-### Palette and grid transfer
-
-![Palette and grid transfer between controlled dashboards](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-transfer.gif)
-
-### Responsive columns with layout persistence
-
-![Responsive columns with per-column layout persistence](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-responsive-persistence.gif)
-
 ## Current boundaries
 
 - Use a browser client boundary in SSR frameworks. The Vue renderer supports CSR. React and Vue are the supported renderers.
@@ -146,9 +170,13 @@ responsive state, and lifecycle.
 - Content deferral keeps widget geometry mounted and retains content after its first mount. The package has no virtualization or loading-state UI.
 - External HTML drops require same-document light DOM. Use explicit controlled components for nested grids. Native dynamic sub-grids and raw GridStack CRUD fall outside controlled state.
 - Storage, authentication, and telemetry are application responsibilities. The package makes no runtime network requests and loads no remote assets.
-- Deprecated `0.2.x` lifecycle aliases retain their behavior in `0.3.0`. Their removal is deferred to a future version.
+- Deprecated `0.2.x` lifecycle aliases still work. Their removal is deferred to a future version.
 
 ## Documentation
+
+The npm package includes the guide index at `docs/README.md`, English and Korean
+guides in `docs/user` and `docs/ko`, and the component API reference in
+`docs/03-component-api-draft.md`.
 
 The repository provides [complete English guides](https://github.com/kim1124/comins-layout/tree/main/docs/user) and [matching Korean guides](https://github.com/kim1124/comins-layout/tree/main/docs/ko). Start with the [Quick Start guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/01-quick-start.md), then use the topic guide that matches the feature.
 
@@ -188,10 +216,6 @@ switch renderers, or open `/api` for live API examples.
 
 Run `npm run verify` for the package baseline. The [Playground guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/14-playground.md#development-and-verification)
 lists individual checks and the publication gate.
-
-## State validation in 0.3.1
-
-Initial/restored widget IDs must be unique, and layout coordinates/dimensions must be finite numbers (`RangeError` otherwise). Finite decimal rounding remains supported. Adding an existing ID replaces that widget; explicit insertion returns `duplicate-id`. See the [controlled state guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md) for bounded placement, one-column persistence and `maxRow` correction behavior.
 
 ## Verification and security
 

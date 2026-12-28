@@ -44,7 +44,7 @@ export function AdvancedGrid() {
 
 - `getColumnCount`, `getRowCount`, `getFloat`: 현재 engine 상태를 조회합니다. `getRowCount`는 `minRow`를 포함한 현재 행 수이며 최대 수용량이 아닙니다.
 - `isAreaEmpty`: 지정한 `x`, `y`, `w`, `h` 영역에 기존 위젯이 없는지 확인합니다.
-- `willItFit`: 위젯 추가 시 엔진이 재배치하더라도 `maxRow` 높이 제한 안에 들어가는지 확인합니다. 빈 영역 검사와 다르며 `maxRow` 제한이 없으면 항상 `true`입니다.
+- `willItFit`: 위젯 추가 시 엔진이 재배치하더라도 `maxRow` 높이 제한 안에 들어가는지 확인합니다. 빈 영역 검사와 다르며 `maxRow` 제한이 없으면 항상 `true`입니다. 0.3.2부터 전달한 layout 객체를 변경하지 않으므로 `maxRow`를 설정해도 동결된 객체를 사용할 수 있습니다.
 - `refresh`: 콘텐츠와 핸들을 다시 측정하고 활성 조작이 끝난 뒤 보정 좌표를 commit합니다. 반환값은 없습니다. 일반적으로는 hook의 `refreshLayout`과 component `refreshKey`를 사용합니다.
 - `compact`: GridStack compact를 실행하고 제어 commit을 발생시킨 뒤 layout snapshot을 반환합니다.
 - `commitLayout`: 현재 snapshot을 emit/deduplicate하고 반환합니다.

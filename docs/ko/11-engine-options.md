@@ -37,7 +37,7 @@ Widget의 `sizeToContent`와 `resizeToContentParent`로 item별 content sizing�
 
 엔진 `lazyLoad` 필드는 `0.2.x` 전반에 유지되는 deprecated 호환 mapping이며 React content를 지연하지 않습니다. 신규 코드는 `lazyRenderWidget`과 widget `lazyLoad`를 사용합니다.
 
-`cellHeight`에는 음수가 아닌 숫자나 단위가 있는 값 하나, 또는 `auto`·`initial`을 지정합니다. `margin`과 달리 `"96px 10px"`처럼 여러 값을 지정할 수 없습니다.
+`cellHeight`에는 음수가 아닌 숫자나 단위가 있는 값 하나, 또는 `auto`·`initial`을 지정합니다. `margin`과 달리 `"96px 10px"`처럼 여러 값을 지정할 수 없습니다. 0.3.2부터 GridStack이 해석할 수 없는 문자열은 설정 검증 중 `DashboardGridConfigurationError`를 발생시킵니다.
 
 유효하지 않은 지원 설정은 `DashboardGridConfigurationError`를 발생시킵니다. 목록에 없는 GridStack option은 의도적으로 pass-through하지 않습니다.
 
