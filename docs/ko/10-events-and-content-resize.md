@@ -26,7 +26,7 @@ Layout event는 좌표 동기화, lifecycle event는 조작 관찰, resize frame
 
 제목 더블클릭은 `onBeforeTitleDoubleClick` → `onTitleDoubleClick` → `onAfterTitleDoubleClick` 순서입니다. 세 이벤트는 동일한 조작 전 layout을 전달합니다. DashboardGrid는 기본적으로 같은 시작 행의 빈 컬럼을 채우고 onLayoutCommit으로 결과를 전달합니다. 커스텀 동작은 titleDoubleClickAction="none"으로 기본 동작을 끄고 연결합니다.
 
-Hook 옵션인 `onLayoutMutation`은 React commit 후 command에 의한 상태 변경을 관찰하며 mutation kind, 영향 ID, columns, 전체 상태 snapshot을 제공합니다. `DashboardGrid` prop이나 포인터 조작 이벤트가 아닙니다. 좌표가 그대로여도 위젯 잠금·이동 허용 같은 속성 변경은 `widget:update`로 기록됩니다. kind는 `widget:add`, `widget:update`, `widget:remove`, `widgets:clear`, `layout:commit`, `layout:reset`, `layout:restore`, `layout:arrange`, `layout:fill`, `columns:change`입니다.
+Hook 옵션인 `onLayoutMutation`은 React commit 후 command에 의한 상태 변경을 관찰하며 mutation kind, 영향 ID, columns, 전체 상태 snapshot을 제공합니다. `DashboardGrid` prop이나 포인터 조작 이벤트가 아닙니다. 좌표가 그대로여도 위젯 잠금·이동 허용 같은 속성 변경은 `widget:update`로 기록됩니다. kind는 `widget:add`, `widget:update`, `widget:remove`, `widgets:clear`, `layout:commit`, `layout:reset`, `layout:restore`, `layout:arrange`, `layout:fill`, `columns:change`입니다. `widgets:clear`는 비운 위젯 전체의 ID를 전달하며, React에서는 0.3.2부터 같은 batch에서 먼저 추가한 위젯의 ID도 포함합니다.
 
 Playground: `/examples/layout/events`, `/examples/widget/events`.
 

@@ -1,8 +1,8 @@
-# comins-grid-layout
+# Comins Layout
+
+[한국어 가이드](https://github.com/kim1124/comins-layout/blob/main/docs/ko/01-quick-start.md) · [English guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/01-quick-start.md) · [Changelog](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md) · [Comins website](https://comins-website.vercel.app/ko/)
 
 <a href="https://comins-website.vercel.app/ko/"><img src="https://raw.githubusercontent.com/kim1124/comins-layout/main/example/public/comins-symbol.svg" width="64" height="64" alt="Comins brand website" /></a>
-
-[Comins Brand](https://comins-website.vercel.app/ko/)
 
 [![npm version](https://img.shields.io/npm/v/comins-grid-layout.svg)](https://www.npmjs.com/package/comins-grid-layout)
 ![TypeScript types](https://img.shields.io/badge/TypeScript-types%20included-3178C6?logo=typescript&logoColor=white)
@@ -10,17 +10,29 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/kim1124/comins-layout/blob/main/LICENSE)
 
 `comins-grid-layout` builds draggable, resizable dashboards with GridStack 13.
-Use the React or Vue renderer to display widgets and keep layout state in your
-application. The framework-independent Core exposes serializable state helpers.
+Its React and Vue renderers display widgets from application state. Core provides framework-independent helpers for managing and serializing that state.
 
-This README covers `0.3.2`. See the [release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032)
-for version changes and migration details. The npm package includes the guide index
-at `docs/README.md`, English and Korean guides in `docs/user` and `docs/ko`, and the
-component API reference in `docs/03-component-api-draft.md`.
+**Keywords:** dashboard, grid layout, GridStack, drag and drop, widget resizing, responsive columns, layout persistence, grid transfer, external drop targets, lazy rendering, React, Vue, TypeScript
+
+## Demo
+
+![Palette and grid transfer between controlled dashboards](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-transfer.gif)
+
+![Responsive columns with per-column layout persistence](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-responsive-persistence.gif)
+
+Recorded with the React renderer in 0.3.2.
+
+## What's new in 0.3.2
+
+- **Check `cellHeight` strings.** Values GridStack cannot parse, such as `"96px 10px"`, now throw `DashboardGridConfigurationError` during validation.
+- A grid keeps its next layout change after a widget from another grid passes over it and the drag ends elsewhere or is canceled.
+- Removing a grid during a drag or resize now cleans up the gesture. Removing a hovered grid returns the visiting widget to its source grid.
+- `willItFit` leaves the input layout intact.
+- React `widgets:clear` events include widgets added earlier in the same batch.
+
+See the [0.3.2 release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032).
 
 ## Installation
-
-Install the package and the peers for your renderer.
 
 **React 18 or 19**
 
@@ -41,11 +53,9 @@ npm install comins-grid-layout vue@^3.5
 | `comins-grid-layout/core` | State helpers and types without renderer or DOM imports |
 | `comins-grid-layout/styles.css` | Shared widget styles |
 
-Import GridStack CSS and the package CSS once in the client bundle, as shown
-below. React and Vue are optional peers. Install the renderer's own framework
-without needing the other one.
+Import GridStack CSS and the package CSS once in the client bundle.
 
-## Quick start
+## Quick Start
 
 ### React
 
@@ -80,127 +90,63 @@ export function DashboardPage() {
 }
 ```
 
-Use the same ID for the widget and its layout. Apply `onLayoutCommit` to retain
-changes made through grid interactions.
+Use the same ID for the widget and its layout. Write back the snapshot from `onLayoutCommit` to keep layout changes.
+
+Widget IDs must be unique within the grid. Layout fields `x`, `y`, `w`, and `h` must be finite numbers. See [controlled state](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md).
 
 ### Vue
 
-```vue
-<script setup lang="ts">
-import { DashboardGrid, useDashboardGrid } from "comins-grid-layout/vue";
-import "gridstack/dist/gridstack.min.css";
-import "comins-grid-layout/styles.css";
-
-const { widgets, columns, commands, refreshVersion } = useDashboardGrid({
-  initialColumns: 12,
-  initialWidgets: [
-    {
-      id: "sales",
-      title: "Sales",
-      layout: { id: "sales", x: 0, y: 0, w: 3, h: 2 },
-    },
-  ],
-});
-</script>
-
-<template>
-  <DashboardGrid
-    :widgets="widgets"
-    :columns="columns"
-    :refresh-key="refreshVersion"
-    @layout-commit="commands.applyLayoutSnapshot"
-    @restore-widget="commands.restoreWidget"
-    @remove-widget="commands.removeWidget"
-  >
-    <template #default="{ widget }">{{ widget.title }}</template>
-  </DashboardGrid>
-</template>
-```
-
-Bind `@columns-change="commands.setColumns"` when using responsive columns.
-The [Core and Vue guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/15-core-and-vue.md) covers slots,
-responsive state, and lifecycle.
+Import `DashboardGrid` and `useDashboardGrid` from `comins-grid-layout/vue`. Bind `@layout-commit` to `commands.applyLayoutSnapshot` from `useDashboardGrid` to keep layout changes.
+See the [Core and Vue guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/15-core-and-vue.md) for the full example, slots, responsive state, and lifecycle.
 
 ## Features
 
-- Add, update, resize, restore, remove, arrange, and reset widgets through state commands.
-- Drag and resize with desktop pointer or mobile touch input. Schedule pixel resize notifications for charts, tables, and canvases.
-- Switch among 1–12 columns manually or by responsive width. Save the active geometry with `serializeLayout` or include the visited column layouts with `serializeState`.
-- Copy widgets from a palette or move and copy between controlled grids. Report drops on application-owned HTML for the consumer to handle.
-- Size widget height to content, defer the initial widget content mount, and tune supported GridStack options. Use the advanced handle for engine-level queries and controlled commits.
-- The Chromium resource gate covers 100 widgets and repeated runtime column changes.
+- **[State commands](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md):** add, update, resize, restore, remove, [arrange, and reset](https://github.com/kim1124/comins-layout/blob/main/docs/user/04-columns-arrange-and-reset.md) widgets.
+- **[Pointer and touch](https://github.com/kim1124/comins-layout/blob/main/docs/user/03-widget-interactions-and-actions.md):** drag and resize, with [resize notifications](https://github.com/kim1124/comins-layout/blob/main/docs/user/10-events-and-content-resize.md) for charts, tables, and canvases.
+- **[Responsive columns](https://github.com/kim1124/comins-layout/blob/main/docs/user/06-responsive-layouts.md):** switch among 1–12 columns, and [save layouts per column](https://github.com/kim1124/comins-layout/blob/main/docs/user/05-persistence.md).
+- **[Palette and grid transfer](https://github.com/kim1124/comins-layout/blob/main/docs/user/08-palette-and-grid-transfer.md):** copy widgets from a palette, move or copy them between grids, or report drops on [your own HTML](https://github.com/kim1124/comins-layout/blob/main/docs/user/07-external-drop-targets.md).
+- **Sizing and engine access:** size height to content with [engine options](https://github.com/kim1124/comins-layout/blob/main/docs/user/11-engine-options.md), [defer content mounting](https://github.com/kim1124/comins-layout/blob/main/docs/user/09-lazy-rendering.md), and use the [advanced handle](https://github.com/kim1124/comins-layout/blob/main/docs/user/12-advanced-gridstack-access.md) for engine queries.
 
-### Palette and grid transfer
+## Browser support and limits
 
-![Palette and grid transfer between controlled dashboards](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-transfer.gif)
-
-### Responsive columns with layout persistence
-
-![Responsive columns with per-column layout persistence](https://raw.githubusercontent.com/kim1124/comins-layout/main/docs/assets/comins-grid-layout-responsive-persistence.gif)
-
-## Current boundaries
-
-- Use a browser client boundary in SSR frameworks. The Vue renderer supports CSR. React and Vue are the supported renderers.
-- Widget movement and resizing use pointer or touch. Header action buttons support keyboard input. Use public state commands to provide keyboard placement or resizing.
 - Desktop Chromium and representative Firefox and mobile Chromium touch scenarios are automated. Safari and branded Edge require consumer testing.
-- Content deferral keeps widget geometry mounted and retains content after its first mount. The package has no virtualization or loading-state UI.
-- External HTML drops require same-document light DOM. Use explicit controlled components for nested grids. Native dynamic sub-grids and raw GridStack CRUD fall outside controlled state.
-- Storage, authentication, and telemetry are application responsibilities. The package makes no runtime network requests and loads no remote assets.
-- Deprecated `0.2.x` lifecycle aliases retain their behavior in `0.3.0`. Their removal is deferred to a future version.
+- Use a browser client boundary in SSR frameworks. The Vue renderer supports CSR only.
+- Moving and resizing use pointer or touch. Use state commands to provide keyboard placement or resizing.
+- The package has no virtualization, and native dynamic sub-grids and raw GridStack CRUD fall outside controlled state.
+- The package makes no runtime network requests and loads no remote assets.
+- Deprecated `0.2.x` lifecycle aliases still work. Their removal is deferred to a future version.
+
+See [styling, accessibility, and boundaries](https://github.com/kim1124/comins-layout/blob/main/docs/user/13-styling-accessibility-and-boundaries.md) for details.
 
 ## Documentation
 
-The repository provides [complete English guides](https://github.com/kim1124/comins-layout/tree/main/docs/user) and [matching Korean guides](https://github.com/kim1124/comins-layout/tree/main/docs/ko). Start with the [Quick Start guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/01-quick-start.md), then use the topic guide that matches the feature.
+- [Documentation index](https://github.com/kim1124/comins-layout/blob/main/docs/README.md) · [English guides](https://github.com/kim1124/comins-layout/tree/main/docs/user) · [한국어 가이드](https://github.com/kim1124/comins-layout/tree/main/docs/ko) · [Component API reference](https://github.com/kim1124/comins-layout/blob/main/docs/03-component-api-draft.md)
+- If you are upgrading from 0.3.0 or earlier, read the [0.3.1 migration notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#031) before restoring saved layouts.
 
-| Topic | Guide |
-| --- | --- |
-| Widget model, React props, and state commands | [Controlled state and CRUD](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md) |
-| Widget actions and lifecycle | [Interactions and actions](https://github.com/kim1124/comins-layout/blob/main/docs/user/03-widget-interactions-and-actions.md) |
-| Columns and arrange | [Columns, arrange, and reset](https://github.com/kim1124/comins-layout/blob/main/docs/user/04-columns-arrange-and-reset.md) |
-| Complete serializable snapshots | [Persistence](https://github.com/kim1124/comins-layout/blob/main/docs/user/05-persistence.md) |
-| Responsive columns | [Responsive layouts](https://github.com/kim1124/comins-layout/blob/main/docs/user/06-responsive-layouts.md) |
-| Grid → HTML release | [External drop targets](https://github.com/kim1124/comins-layout/blob/main/docs/user/07-external-drop-targets.md) |
-| Palette and grid → grid transfer | [Palette and grid transfer](https://github.com/kim1124/comins-layout/blob/main/docs/user/08-palette-and-grid-transfer.md) |
-| React content deferral | [Lazy rendering](https://github.com/kim1124/comins-layout/blob/main/docs/user/09-lazy-rendering.md) |
-| Event selection and content resize | [Events and content resize](https://github.com/kim1124/comins-layout/blob/main/docs/user/10-events-and-content-resize.md) |
-| Supported GridStack mapping | [Engine options](https://github.com/kim1124/comins-layout/blob/main/docs/user/11-engine-options.md) |
-| Engine escape hatch | [Advanced GridStack access](https://github.com/kim1124/comins-layout/blob/main/docs/user/12-advanced-gridstack-access.md) |
-| CSS, accessibility, and support | [Styling and boundaries](https://github.com/kim1124/comins-layout/blob/main/docs/user/13-styling-accessibility-and-boundaries.md) |
-| Executable examples | [Playground](https://github.com/kim1124/comins-layout/blob/main/docs/user/14-playground.md) |
-| Core, Vue, and React-to-Vue mapping | [Core and Vue](https://github.com/kim1124/comins-layout/blob/main/docs/user/15-core-and-vue.md) |
+The npm package includes the documentation index, both guide sets, and the API reference.
 
-## Playground
+## Run the Playground locally
 
-### Run the demo
-
-From a source checkout, install dependencies and start the local examples.
+Run these commands from a source checkout.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:6001/docs/getting-started` or
-`http://127.0.0.1:6001/examples/widget/basic/react`. Use the React/Vue tabs to
-switch renderers, or open `/api` for live API examples.
+Open `http://127.0.0.1:6001/docs/getting-started`, or `/api` for live API examples.
+See the [Playground guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/14-playground.md).
 
 ## Development
 
 Run `npm run verify` for the package baseline. The [Playground guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/14-playground.md#development-and-verification)
 lists individual checks and the publication gate.
 
-## State validation in 0.3.1
+## License and support
 
-Initial/restored widget IDs must be unique, and layout coordinates/dimensions must be finite numbers (`RangeError` otherwise). Finite decimal rounding remains supported. Adding an existing ID replaces that widget; explicit insertion returns `duplicate-id`. See the [controlled state guide](https://github.com/kim1124/comins-layout/blob/main/docs/user/02-controlled-state-and-crud.md) for bounded placement, one-column persistence and `maxRow` correction behavior.
+[MIT](https://github.com/kim1124/comins-layout/blob/main/LICENSE) · [Third-party notices](https://github.com/kim1124/comins-layout/blob/main/THIRD_PARTY_NOTICES.md) ·
+[Issues](https://github.com/kim1124/comins-layout/issues) ·
+[Security policy](https://github.com/kim1124/comins-layout/blob/main/SECURITY.md) ·
+[Report a vulnerability](https://github.com/kim1124/comins-layout/security/advisories/new)
 
-## Verification and security
-
-Report vulnerabilities through [GitHub Private Vulnerability Reporting](https://github.com/kim1124/comins-layout/security/advisories/new).
-See the [security policy](https://github.com/kim1124/comins-layout/blob/main/SECURITY.md), [changelog](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md),
-and [example source](https://github.com/kim1124/comins-layout/tree/main/example).
-
-## License
-
-[MIT](https://github.com/kim1124/comins-layout/blob/main/LICENSE). See [Third-Party Notices](https://github.com/kim1124/comins-layout/blob/main/THIRD_PARTY_NOTICES.md)
-for SPDX identifiers and upstream licenses. Runtime and peer dependencies
-remain external to the bundle. This project is independent of GridStack.
+Runtime and peer dependencies remain external to the bundle. This project is independent of GridStack.

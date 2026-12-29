@@ -72,17 +72,20 @@ describe("consumer README", () => {
       "License-MIT",
     ]) expect(readme).toContain(marker);
 
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
     const headings = [
+      "## Demo",
+      `## What's new in ${version}`,
       "## Installation",
-      "## Quick start",
+      "## Quick Start",
       "### React",
       "### Vue",
       "## Features",
-      "## Current boundaries",
+      "## Browser support and limits",
       "## Documentation",
-      "## Playground",
+      "## Run the Playground locally",
       "## Development",
-      "## Verification and security",
+      "## License and support",
     ];
     const positions = headings.map((heading) => readme.indexOf(heading));
     expect(positions.every((position) => position >= 0)).toBe(true);
@@ -110,18 +113,17 @@ describe("consumer README", () => {
     }
   });
 
-  it("places the local demo command in Playground after module installation", () => {
+  it("places the local demo command in the Playground section after module installation", () => {
     const installationStart = readme.indexOf("## Installation");
-    const quickStart = readme.indexOf("## Quick start");
+    const quickStart = readme.indexOf("## Quick Start");
     const installation = readme.slice(installationStart, quickStart);
 
     expect(installation).toContain("npm install comins-grid-layout react react-dom");
-    const playgroundStart = readme.indexOf("## Playground");
+    const playgroundStart = readme.indexOf("## Run the Playground locally");
     const developmentStart = readme.indexOf("## Development");
     const playground = readme.slice(playgroundStart, developmentStart);
 
     expect(quickStart).toBeLessThan(playgroundStart);
-    expect(playground).toContain("### Run the demo");
     expect(playground).toContain("npm run dev");
     expect(playground).toContain("http://127.0.0.1:6001/docs/getting-started");
   });

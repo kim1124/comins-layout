@@ -84,6 +84,14 @@ Controlled deletion through an external DOM drop target is demonstrated separate
 
 Palette candidates always use `copy`. A rejecting predicate leaves both states unchanged. Transfer is fail-closed: setting `acceptExternalWidgets` without handling `onWidgetDropRequest` leaves controlled state unchanged after the adapter removes the temporary target node. For non-drag alternatives, invoke the same pure insertion or transfer helper from a button. `/examples/transfer` remains a `0.2.x` compatibility redirect.
 
+## Cancelled and interrupted drags
+
+As of 0.3.2:
+
+- When another grid's widget hovers over a grid and is then released elsewhere or cancelled with Escape, the hovered grid restores the widgets that the hover pushed aside. Its next move, resize, or programmatic change is kept.
+- Removing a grid while one of its widgets is being dragged or resized ends that gesture. Another grid under the pointer, nested grids included, receives no drop. The renderer keeps its widget element, and touch dragging keeps working in the remaining grids.
+- Removing a grid while another grid's widget hovers over it hands the widget back to its own grid, so that grid's next committed layout includes it. The same applies when the `acceptExternalWidgets` callback removes its own grid, including on release.
+
 ## Combined palette and grid example
 
 ```tsx
