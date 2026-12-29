@@ -1,5 +1,7 @@
 # comins-grid-layout Docs
 
+## 현재 버전과 상태
+
 이 디렉터리는 `comins-grid-layout` 0.3.2 기준 사용자 가이드, 패키지 설계, public API, 검증 기준을 관리한다.
 
 변경 범위는 [0.3.2 변경 이력](../CHANGELOG.md#032)을 따른다. 0.3.0 이하에서 올리면 [0.3.1 마이그레이션 안내](../CHANGELOG.md#031)도 확인한다. 복원 전에 저장된 위젯의 ID 중복과 좌표의 유효성을 확인한다.
@@ -14,7 +16,25 @@
 - `docs/ko`: 영문과 동일한 파일 구조의 국문 가이드다.
 - 신규 사용자는 `docs/user/01-quick-start.md` 또는 `docs/ko/01-quick-start.md`부터 확인한다.
 
-## 현재 예제 확인 순서
+| English | 한국어 | Playground |
+| --- | --- | --- |
+| [Quick Start](user/01-quick-start.md) | [빠른 시작](ko/01-quick-start.md) | `/docs/getting-started`, `/examples/widget/basic` |
+| [Controlled State and CRUD](user/02-controlled-state-and-crud.md) | [제어 상태와 CRUD](ko/02-controlled-state-and-crud.md) | `/examples/widget/manage` |
+| [Widget Interactions and Actions](user/03-widget-interactions-and-actions.md) | [위젯 조작과 액션](ko/03-widget-interactions-and-actions.md) | `/examples/layout/basic`, `/examples/layout/lock`, `/examples/widget/events` |
+| [Columns, Arrange, and Reset](user/04-columns-arrange-and-reset.md) | [컬럼, 정렬, 초기화](ko/04-columns-arrange-and-reset.md) | `/examples/layout/arrange` |
+| [Persistence](user/05-persistence.md) | [영속화](ko/05-persistence.md) | `/examples/layout/persistence` |
+| [Responsive Layouts](user/06-responsive-layouts.md) | [반응형 레이아웃](ko/06-responsive-layouts.md) | `/examples/advanced/responsive` |
+| [External Drop Targets](user/07-external-drop-targets.md) | [외부 HTML 드롭 대상](ko/07-external-drop-targets.md) | `/examples/advanced/external-drop-trash` |
+| [Palette and Grid Transfer](user/08-palette-and-grid-transfer.md) | [팔레트와 그리드 전송](ko/08-palette-and-grid-transfer.md) | `/examples/advanced/multi-grid/horizontal` |
+| [Lazy Rendering](user/09-lazy-rendering.md) | [지연 렌더링](ko/09-lazy-rendering.md) | `/examples/advanced/lazy-load` |
+| [Events and Content Resize](user/10-events-and-content-resize.md) | [이벤트와 content resize](ko/10-events-and-content-resize.md) | `/examples/layout/events`, `/examples/widget/events` |
+| [Engine Options](user/11-engine-options.md) | [엔진 옵션](ko/11-engine-options.md) | `/examples/layout/lock`, `/examples/advanced/size-to-content` |
+| [Advanced GridStack Access](user/12-advanced-gridstack-access.md) | [고급 GridStack 접근](ko/12-advanced-gridstack-access.md) | `/examples/advanced/public-api`, `/api` |
+| [Styling, Accessibility, and Boundaries](user/13-styling-accessibility-and-boundaries.md) | [스타일, 접근성, 지원 경계](ko/13-styling-accessibility-and-boundaries.md) | — |
+| [Playground](user/14-playground.md) | [Playground](ko/14-playground.md) | `/docs/getting-started`, `/api` |
+| [Core and Vue 3 (0.3.2)](user/15-core-and-vue.md) | [Core와 Vue 3 (0.3.2)](ko/15-core-and-vue.md) | `/docs/core-and-vue` (0.3.0 기준), `/examples/widget/basic/react`, `/examples/widget/basic/vue` |
+
+### 현재 예제 확인 순서
 
 | 확인할 내용 | 로컬 경로 | 가이드 |
 | --- | --- | --- |
