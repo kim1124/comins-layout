@@ -117,3 +117,78 @@
 .playground-shell .framework-guidance th,.playground-shell .framework-guidance td { border:1px solid #dce5e0; padding:9px 12px; vertical-align:top; }
 .playground-shell .framework-guidance thead { background:#f5f8f6; }
 .playground-shell .framework-guidance th[scope="row"] { font-weight:500; }
+
+/* ---------- Docs pane shell (cx-pg-): Comins Docs style on wide desktop ----------
+   Below 105rem the pane wrappers use `display: contents` and the pane controls are hidden,
+   so existing layouts and every current test viewport (<= 1600px) keep their geometry.
+   Wide desktop: sticky header | left navigation | center explanation | right live example + code.
+   Collapse and width state live on the shell root; the runtime is never remounted or resized. */
+.playground-aside,
+.docs-article__main,
+.docs-article__aside,
+.cx-pg-aside__body { display:contents; }
+.cx-pg-aside__bar,
+.cx-pg-toggle,
+.cx-pg-resizer { display:none; }
+
+@media (min-width:90rem) {
+  .playground-shell { --cx-pg-header-h:72px; --cx-pg-nav-default:248px; --cx-pg-aside-default:clamp(520px,42vw,1000px); }
+  .docs-shell:not(.playground-shell) { --cx-pg-header-h:76px; --cx-pg-nav-default:260px; --cx-pg-aside-default:clamp(520px,40vw,820px); }
+
+  /* Sticky shared header with the navigation toggle in front of the brand. */
+  .playground-shell .docs-top-nav { position:sticky; top:0; z-index:30; grid-template-columns:auto minmax(180px,1fr) minmax(260px,420px); gap:16px; backdrop-filter:blur(12px); }
+  .docs-shell:not(.playground-shell) .docs-topnav__brand { min-width:0; }
+
+  .playground-shell .docs-shell__body,
+  .docs-shell:not(.playground-shell) .docs-shell__body { grid-template-columns:var(--cx-pg-nav-w,var(--cx-pg-nav-default)) minmax(0,1fr); }
+  .docs-shell[data-cx-pg-nav="collapsed"] .docs-shell__body { grid-template-columns:minmax(0,1fr); }
+  .docs-shell[data-cx-pg-nav="collapsed"] .docs-sidebar { display:none; }
+  .playground-shell .docs-sidebar { position:sticky; top:var(--cx-pg-header-h); align-self:start; height:calc(100vh - var(--cx-pg-header-h)); }
+
+  /* Playground: center explanation and guidance, right framework tabs/runtime/source. */
+  .playground-shell .playground-main--split { display:grid; grid-template-columns:minmax(0,1fr) var(--cx-pg-aside-w,var(--cx-pg-aside-default)); grid-template-rows:auto 1fr; column-gap:32px; align-items:start; padding-top:32px; }
+  .playground-shell[data-cx-pg-aside="collapsed"] .playground-main--split { grid-template-columns:minmax(0,1fr) 2.75rem; }
+  .playground-main--split > .framework-intro { grid-column:1; grid-row:1; align-items:start; flex-direction:column; }
+  .playground-main--split > .framework-guidance { grid-column:1; grid-row:2; align-self:start; }
+  .playground-main--split > .playground-aside { grid-column:2; grid-row:1 / span 2; top:calc(var(--cx-pg-header-h) + 16px); max-height:calc(100vh - var(--cx-pg-header-h) - 32px); }
+  .playground-main--split .playground-aside .framework-toolbar { margin:8px 0 0; }
+  /* The responsive experiment controls its own actual grid width. Scroll its viewport instead of clamping that width to the Docs pane. */
+  .playground-main--split .framework-runtime[data-example-id="advanced/responsive"] div:has(> .responsive-demo-container) { overflow-x:auto !important; }
+  .playground-main--split .framework-runtime[data-example-id="advanced/responsive"] .responsive-demo-container { max-width:none !important; }
+
+  /* Docs pages: center explanation, right example code (not /api). */
+  .docs-shell:not(.playground-shell) .docs-article { max-width:none; }
+  .docs-article--with-aside { grid-template-columns:minmax(0,1fr) var(--cx-pg-aside-w,var(--cx-pg-aside-default)); column-gap:32px; align-items:start; }
+  .docs-shell[data-cx-pg-aside="collapsed"] .docs-article--with-aside { grid-template-columns:minmax(0,1fr) 2.75rem; }
+  .docs-article--with-aside > .docs-article__main { display:grid; gap:18px; align-content:start; min-width:0; grid-column:1; grid-row:1; }
+  .docs-article--with-aside > .docs-article__aside { grid-column:2; grid-row:1; top:calc(var(--cx-pg-header-h) + 16px); max-height:calc(100vh - var(--cx-pg-header-h) - 32px); }
+  .docs-article__aside .cx-pg-aside__body { gap:18px; }
+
+  /* Shared pane surface. */
+  .cx-pg-aside { position:sticky; display:flex; flex-direction:column; min-width:0; background:#fff; border:1px solid #dce5e0; border-radius:16px; box-shadow:0 18px 40px -28px rgb(5 46 35 / .45); }
+  .cx-pg-aside__bar { display:flex; align-items:center; gap:8px; padding:6px 6px 6px 16px; border-bottom:1px solid #e4ebe7; border-radius:16px 16px 0 0; background:#f5f8f6; }
+  .cx-pg-aside__title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#728079; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .cx-pg-aside__body { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 20px 20px; }
+  .docs-shell[data-cx-pg-aside="collapsed"] .cx-pg-aside__bar { justify-content:center; padding:6px 0; border-bottom:0; border-radius:16px; }
+  .docs-shell[data-cx-pg-aside="collapsed"] .cx-pg-aside__title { display:none; }
+  /* Collapsed: keep the mounted runtime at its width off-screen (no remount, no column change). */
+  .docs-shell[data-cx-pg-aside="collapsed"] .cx-pg-aside__body { position:absolute; top:0; right:0; width:calc(var(--cx-pg-aside-w,var(--cx-pg-aside-default)) - 2px); height:calc(100vh - var(--cx-pg-header-h) - 32px); visibility:hidden; pointer-events:none; }
+
+  .cx-pg-toggle { display:inline-grid; place-items:center; flex:none; align-self:center; width:34px; height:34px; padding:0; border:1px solid #d6e0db; border-radius:9px; background:#fff; color:#53665c; cursor:pointer; }
+  .cx-pg-toggle:hover { border-color:#10b981; color:#047857; }
+  .cx-pg-toggle[aria-expanded="false"] { background:#e8f7ef; color:#047857; }
+  .cx-pg-toggle:focus-visible,
+  .cx-pg-resizer:focus-visible { outline:2px solid #10b981; outline-offset:2px; border-radius:6px; }
+  .cx-pg-resizer { display:flex; align-items:center; justify-content:center; width:12px; cursor:col-resize; touch-action:none; z-index:25; }
+  .cx-pg-resizer::before { content:""; width:3px; height:44px; border-radius:99px; background:#cfdad5; transition:background .15s, height .15s; }
+  .cx-pg-resizer:hover::before,
+  .cx-pg-resizer:focus-visible::before,
+  .cx-pg-resizer.cx-pg-dragging::before { background:#10b981; height:72px; }
+  .cx-pg-resizer--nav { position:fixed; top:var(--cx-pg-header-h); bottom:0; left:calc(var(--cx-pg-nav-w,var(--cx-pg-nav-default)) - 6px); }
+  .cx-pg-resizer--aside { position:absolute; top:0; bottom:0; left:-22px; }
+  .docs-shell[data-cx-pg-nav="collapsed"] .cx-pg-resizer--nav,
+  .docs-shell[data-cx-pg-aside="collapsed"] .cx-pg-resizer--aside { display:none; }
+  .docs-shell[data-cx-pg-resizing],
+  .docs-shell[data-cx-pg-resizing] * { cursor:col-resize !important; user-select:none !important; }
+}
+@media (prefers-reduced-motion:reduce) { .cx-pg-resizer::before { transition:none; } }
