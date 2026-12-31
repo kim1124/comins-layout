@@ -9,6 +9,7 @@ import { FrameworkSource } from "./FrameworkSource";
 import { getExampleApiNames } from "../shared/framework-api";
 import { exampleDescription } from "../shared/example-descriptions";
 import { getExampleGuidance } from "../shared/example-guidance";
+import { PaneResizer, PaneShellProvider, PaneToggle, usePaneShell } from "./PaneShell";
 
 export function PlaygroundShell({ children, routePath }: { children: ReactNode; routePath: string }) {
   const embedded = new URLSearchParams(window.location.search).get("embed") === "1";
@@ -22,6 +23,8 @@ export function PlaygroundShell({ children, routePath }: { children: ReactNode; 
 
 function PlaygroundShellContent({ children, routePath }: { children: ReactNode; routePath: string }) {
   const navigate = useNavigate();
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const paneShell = usePaneShell(shellRef);
   const searchRef = useRef<HTMLDivElement | null>(null);
   const [focused, setFocused] = useState(false);
   const { locale, setLocale } = usePlaygroundLocale();
@@ -50,6 +53,11 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
   const text = locale === "ko"
     ? {
         docsPlayground: "문서 Playground",
+        examplePane: "예제 실행 패널",
+        resizeExample: "예제 패널 너비 조절",
+        resizeNavigation: "탐색 패널 너비 조절",
+        toggleExample: "예제 패널 접기/펼치기",
+        toggleNavigation: "탐색 패널 접기/펼치기",
         locale: "Playground 언어",
         navigation: "예제 메뉴",
         noResults: "검색된 결과가 없습니다.",
@@ -60,6 +68,11 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
       }
     : {
         docsPlayground: "Docs Playground",
+        examplePane: "Live example panel",
+        resizeExample: "Resize example panel",
+        resizeNavigation: "Resize navigation panel",
+        toggleExample: "Toggle example panel",
+        toggleNavigation: "Toggle navigation panel",
         locale: "Playground language",
         navigation: "Example menu",
         noResults: "No results found.",
@@ -70,8 +83,10 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
       };
 
   return (
-    <div className="docs-shell playground-shell">
+    <div className="docs-shell playground-shell" ref={shellRef}>
+      <PaneShellProvider shell={paneShell}>
       <header className="docs-top-nav">
+        <PaneToggle controls="playground-navigation-pane" label={text.toggleNavigation} pane="nav" />
         <NavLink className="docs-top-nav__brand" to={pathFor("/examples/widget/basic")}>
           <img src="/comins-symbol.svg" width="32" height="32" alt="" style={{ flexShrink: 0, alignSelf: "center" }} />
           <div style={{ display: "grid", gap: 2 }}>
@@ -136,7 +151,7 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
         </div>
       </header>
       <div className="docs-shell__body">
-        <aside className="docs-sidebar">
+        <aside className="docs-sidebar" data-cx-pg-pane="nav" id="playground-navigation-pane">
           <nav aria-label={text.navigation}>
             <label className="playground-example-select">
               {locale === 'ko' ? '예제 선택' : 'Select example'}
@@ -175,7 +190,8 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
             </section>
           </nav>
         </aside>
-        <main className="docs-shell__content playground-main">
+        <PaneResizer controls="playground-navigation-pane" label={text.resizeNavigation} pane="nav" />
+        <main className={`docs-shell__content playground-main${route ? " playground-main--split" : ""}`}>
           {route ? <>
             <header className="framework-intro playground-header">
               <div><span className="framework-route">examples / {route.example.id}</span>
@@ -184,19 +200,31 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
               </div>
               <div className="framework-intro-actions"><button type="button" aria-expanded={showCode} onClick={() => setShowCode(value => !value)}>{locale === "ko" ? (showCode ? "코드 닫기" : "코드 보기") : (showCode ? "Hide code" : "View code")}</button><Link to={`/api?framework=${framework}`}>API</Link></div>
             </header>
-            <div className="framework-toolbar">
-              <div className="framework-tabs" role="tablist" aria-label={locale === "ko" ? "프레임워크" : "Framework"}>
-                {(["react", "vue"] as const).map(value => <button key={value} id={`framework-tab-${value}`} type="button" role="tab" aria-controls="framework-panel" aria-selected={framework === value} tabIndex={framework === value ? 0 : -1}
-                  onKeyDown={event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 'react' : event.key === 'End' ? 'vue' : value === 'react' ? 'vue' : 'react'; navigate(frameworkExamplePath(route.example.id, next)); document.getElementById(`framework-tab-${next}`)?.focus(); }}
-                  onClick={() => navigate(frameworkExamplePath(route.example.id, value))}><span aria-hidden="true" className={`framework-dot framework-dot--${value}`} />{value === "react" ? "React" : "Vue 3"}</button>)}
-              </div>
-            </div>
           </> : null}
-          <div className="playground-route-content framework-runtime" data-example-id={route?.example.id} id={route ? "framework-panel" : undefined} role={route ? "tabpanel" : undefined} aria-labelledby={route ? `framework-tab-${framework}` : undefined}>
-            <RouteLifecycleBoundary key={routePath} routePath={routePath}>
-              {children}
-            </RouteLifecycleBoundary>
-          </div>
+          {/* Right pane: framework tabs, the native runtime and its source. Below the wide
+              breakpoint the wrappers use `display: contents`, keeping the stacked flow. */}
+          <section aria-label={text.examplePane} className="playground-aside cx-pg-aside" data-cx-pg-pane="aside" id="playground-example-pane">
+            <div className="cx-pg-aside__bar">
+              <span className="cx-pg-aside__title">{text.examplePane}</span>
+              <PaneToggle controls="playground-example-pane" label={text.toggleExample} pane="aside" />
+            </div>
+            <PaneResizer controls="playground-example-pane" label={text.resizeExample} pane="aside" />
+            <div className="cx-pg-aside__body">
+              {route ? <div className="framework-toolbar">
+                <div className="framework-tabs" role="tablist" aria-label={locale === "ko" ? "프레임워크" : "Framework"}>
+                  {(["react", "vue"] as const).map(value => <button key={value} id={`framework-tab-${value}`} type="button" role="tab" aria-controls="framework-panel" aria-selected={framework === value} tabIndex={framework === value ? 0 : -1}
+                    onKeyDown={event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 'react' : event.key === 'End' ? 'vue' : value === 'react' ? 'vue' : 'react'; navigate(frameworkExamplePath(route.example.id, next)); document.getElementById(`framework-tab-${next}`)?.focus(); }}
+                    onClick={() => navigate(frameworkExamplePath(route.example.id, value))}><span aria-hidden="true" className={`framework-dot framework-dot--${value}`} />{value === "react" ? "React" : "Vue 3"}</button>)}
+                </div>
+              </div> : null}
+              <div className="playground-route-content framework-runtime" data-example-id={route?.example.id} id={route ? "framework-panel" : undefined} role={route ? "tabpanel" : undefined} aria-labelledby={route ? `framework-tab-${framework}` : undefined}>
+                <RouteLifecycleBoundary key={routePath} routePath={routePath}>
+                  {children}
+                </RouteLifecycleBoundary>
+              </div>
+              {showCode && route ? <FrameworkSource exampleId={route.example.id} framework={framework} locale={locale} /> : null}
+            </div>
+          </section>
           {guidance ? <details className="framework-guidance" key={`guidance-${routePath}`}>
             <summary>{locale === 'ko' ? '기능 설명 · 동작 및 API' : 'Feature details · Behavior and API'}</summary>
             <div className="framework-guidance__body">
@@ -210,9 +238,9 @@ function PlaygroundShellContent({ children, routePath }: { children: ReactNode; 
               </div> : null}
             </div>
           </details> : null}
-          {showCode && route ? <FrameworkSource exampleId={route.example.id} framework={framework} locale={locale} /> : null}
         </main>
       </div>
+      </PaneShellProvider>
     </div>
   );
 }

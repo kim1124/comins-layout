@@ -11,6 +11,7 @@ import { getVueExampleSource } from "../vue/examples/registry";
 import { apiForFramework } from "../shared/framework-api";
 import { frameworkExamplePath } from "../shared/framework-navigation";
 import { FrameworkSource } from "../playground/FrameworkSource";
+import { PaneResizer, PaneShellProvider, PaneToggle, usePaneShell } from "../playground/PaneShell";
 
 function ApiReference() {
   const location = useLocation();
@@ -159,6 +160,8 @@ function ApiReference() {
 
 export function DocsShell() {
   const location = useLocation();
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const paneShell = usePaneShell(shellRef);
   const page = docsPages.find((candidate) => candidate.path === location.pathname) ?? docsPages[0]!;
 
   useEffect(() => {
@@ -174,16 +177,19 @@ export function DocsShell() {
   }, [location.hash, location.pathname]);
 
   return (
-    <div className="docs-shell">
+    <div className="docs-shell" ref={shellRef}>
+      <PaneShellProvider shell={paneShell}>
       <DocsTopNav />
       <div className="docs-shell__body">
         <DocsSidebar />
+        <PaneResizer controls="docs-navigation-pane" label="탐색 패널 너비 조절" pane="nav" />
         <main className="docs-shell__content">
           <RouteLifecycleBoundary key={location.pathname} routePath={location.pathname}>
             <DocsArticle page={page} />
           </RouteLifecycleBoundary>
         </main>
       </div>
+      </PaneShellProvider>
     </div>
   );
 }
@@ -192,6 +198,7 @@ function DocsTopNav() {
   return (
     <header className="docs-topnav">
       <div className="docs-topnav__brand" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <PaneToggle controls="docs-navigation-pane" label="탐색 패널 접기/펼치기" pane="nav" />
         <img src="/comins-symbol.svg" width="36" height="36" alt="" style={{ flexShrink: 0 }} />
         <div>
           <p className="docs-topnav__eyebrow">Comins Playground</p>
@@ -287,7 +294,7 @@ function GlobalDocsSearch() {
 
 function DocsSidebar() {
   return (
-    <aside aria-label="GridStack 문서" className="docs-sidebar">
+    <aside aria-label="GridStack 문서" className="docs-sidebar" data-cx-pg-pane="nav" id="docs-navigation-pane">
       <div className="docs-sidebar__heading">
         <PanelLeft aria-hidden="true" size={16} />
         <strong>문서</strong>
@@ -311,8 +318,27 @@ function DocsSidebar() {
 }
 
 function DocsArticle({ page }: { page: DocsPage }) {
+  // /api keeps its inline, per-section live previews; other pages move their example
+  // code into the right pane on wide desktop. Below the wide breakpoint the wrappers
+  // use `display: contents`, so the existing single-column order is unchanged.
+  const hasAside = page.path !== "/api" && page.examples.length > 0;
+  const examples = page.examples.map((example, index) => (
+    <section className="docs-example-case" id={`${page.path}-example-${index + 1}`} key={`${page.path}-${example.title}`}>
+      <header className="docs-example-case__header">
+        <h2>
+          {index + 1}. {example.title}
+        </h2>
+        <p>{example.description}</p>
+      </header>
+
+      {example.codeSamples.map((sample) => (
+        <CodeExample key={`${page.path}-${example.title}-${sample.title}`} sample={sample} />
+      ))}
+    </section>
+  ));
   return (
-    <article className="docs-article">
+    <article className={hasAside ? "docs-article docs-article--with-aside" : "docs-article"}>
+      <div className="docs-article__main">
       <header className="docs-article__header">
         <p className="docs-article__eyebrow">{page.category}</p>
         <h1>{page.title}</h1>
@@ -326,21 +352,18 @@ function DocsArticle({ page }: { page: DocsPage }) {
       ) : page.body ? (
         <section className="docs-article__body">{page.body}</section>
       ) : null}
+      </div>
 
-      {page.examples.map((example, index) => (
-        <section className="docs-example-case" id={`${page.path}-example-${index + 1}`} key={`${page.path}-${example.title}`}>
-          <header className="docs-example-case__header">
-            <h2>
-              {index + 1}. {example.title}
-            </h2>
-            <p>{example.description}</p>
-          </header>
-
-          {example.codeSamples.map((sample) => (
-            <CodeExample key={`${page.path}-${example.title}-${sample.title}`} sample={sample} />
-          ))}
-        </section>
-      ))}
+      {hasAside ? (
+        <aside aria-label="예제 코드" className="docs-article__aside cx-pg-aside" data-cx-pg-pane="aside" id="docs-example-pane">
+          <div className="cx-pg-aside__bar">
+            <span className="cx-pg-aside__title">예제 코드</span>
+            <PaneToggle controls="docs-example-pane" label="예제 패널 접기/펼치기" pane="aside" />
+          </div>
+          <PaneResizer controls="docs-example-pane" label="예제 패널 너비 조절" pane="aside" />
+          <div className="cx-pg-aside__body">{examples}</div>
+        </aside>
+      ) : examples}
     </article>
   );
 }
