@@ -146,6 +146,8 @@ Pass `onLayoutMutation` to `useDashboardGrid` to observe successful controlled m
 | `serializeLayout` | `() => DashboardLayoutSnapshot` | Serialize the active columns and geometry only |
 | `serializeState` | `() => DashboardStateSnapshot<TData>` | Serialize active state plus every cached column layout |
 
+Since 0.3.3, an `updateWidgetLayout` patch that names only `minW` or only `maxW` keeps the other authored value. If the pair would invert while the other value is clamped at the current column count, that value is corrected: for example, `{ maxW: 6 }` on an authored `10`/`12` widget at 6 columns gives `6`/`6`. A patch that names both `minW` and `maxW` is applied as given.
+
 See [Columns, Arrange, and Reset](./04-columns-arrange-and-reset.md) and [Persistence](./05-persistence.md) for the corresponding workflows.
 
 ## Layout validation in 0.3.1

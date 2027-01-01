@@ -1,5 +1,15 @@
 # comins-grid-layout
 
+## 0.3.3
+
+No API renames. Column layout snapshots can carry an optional `authoredWidthLimits` field, and existing snapshots restore unchanged.
+
+- Column changes keep each widget's authored `minW`/`maxW`. Previously a narrower column count, such as one column, replaced them with its clamped values, and a column count without a saved layout inherited those values (for example `minW: 1`, `maxW: 1`). The active `widget.layout.minW`/`maxW` can now exceed the column count after a column change, as they already could after creating the state. Only the `layoutsByColumn` entries store clamped values.
+- `DashboardColumnLayoutSnapshot` has a new optional `authoredWidthLimits` field: the authored `minW`/`maxW` (integers `1..12`) of widgets whose limits that column count clamps. It is written only when a limit is clamped. Snapshots without it restore as before, and an invalid entry is discarded for that widget. Accessor (getter) properties in this metadata are treated as invalid and are not called. A strict schema that rejects unknown keys may reject snapshots that contain it.
+- Editing only `minW` or only `maxW` keeps the other authored value. When the result would invert the pair and the other value was clamped at the current column count, the other value is corrected: a `maxW` edit uses the smaller of the effective `minW` and the new `maxW`, and a `minW` edit uses the larger of the effective `maxW` and the new `minW`. For example, `{ maxW: 6 }` on an authored `10`/`12` widget at 6 columns gives `6`/`6`. An `updateWidgetLayout` patch that names both `minW` and `maxW` is applied as given, even when only one value changes. `restoreWidget` still restores the saved `minW`/`maxW` pair exactly.
+- Grid-to-grid transfer uses the limits applied at the source grid's column count. A widget whose authored `minW` exceeds the source column count can now be transferred; the target receives the clamped limits.
+- Relative imports in the published `.d.ts` files now use explicit `.js` paths, so TypeScript projects with `moduleResolution: "NodeNext"` resolve the root, `/react`, `/core` and `/vue` types with the same exports as `"Bundler"`. This build step rewrites declaration files only.
+
 ## 0.3.2
 
 No API renames or stored format changes. A `cellHeight` string that GridStack cannot parse now fails validation instead of failing later.

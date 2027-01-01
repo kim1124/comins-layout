@@ -362,7 +362,7 @@ export const apiFeatures: ApiFeatureSection[] = [
         type: "type",
         description: "현재 배치만 저장하거나 위젯 속성과 컬럼별 배치까지 저장하는 타입입니다.",
         detail:
-          "serializeState()는 widgets, columns, previousLayouts, layoutsByColumn을 포함합니다. previousLayouts는 최초 API 크기 변경 전 복원 배치이며 DashboardLayoutsByColumn은 컬럼 수별 DashboardColumnLayoutSnapshot을 보관합니다. serializeLayout()은 현재 columns와 위젯 배치만 포함합니다. 현재 컬럼의 캐시보다 최상위 widgets와 previousLayouts가 우선합니다. layoutsByColumn이 없는 이전 형식도 복원할 수 있습니다. 12 -> 6 -> 12 전환 시 기존 12컬럼 배치를 복원하며, serializeState와 restoreLayout은 이 컬럼별 배치를 보존합니다.",
+          "serializeState()는 widgets, columns, previousLayouts, layoutsByColumn을 포함합니다. previousLayouts는 최초 API 크기 변경 전 복원 배치이며 DashboardLayoutsByColumn은 컬럼 수별 DashboardColumnLayoutSnapshot을 보관합니다. serializeLayout()은 현재 columns와 위젯 배치만 포함합니다. 현재 컬럼의 캐시보다 최상위 widgets와 previousLayouts가 우선합니다. layoutsByColumn이 없는 이전 형식도 복원할 수 있습니다. 12 -> 6 -> 12 전환 시 기존 12컬럼 배치를 복원하며, serializeState와 restoreLayout은 이 컬럼별 배치를 보존합니다. 컬럼 캐시는 minW/maxW를 해당 컬럼 수에 맞춰 줄여 저장하고, 줄어든 위젯의 원래 값은 선택 필드 authoredWidthLimits에 기록합니다.",
       },
     ],
     methods: [

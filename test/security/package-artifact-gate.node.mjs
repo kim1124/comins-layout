@@ -18,7 +18,7 @@ function fixture(files = ['dist', 'README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTI
   for (const entry of ['index', 'core', 'react', 'vue']) {
     exports[entry === 'index' ? '.' : './' + entry] = { import: './dist/' + entry + '.js', types: './dist/' + entry + '.d.ts' };
     writeFileSync(join(cwd, 'dist', entry + '.js'), 'export {};\n');
-    writeFileSync(join(cwd, 'dist', entry + '.d.ts'), entry === 'vue' ? "export * from './Grid.vue';" : 'export {};\n');
+    writeFileSync(join(cwd, 'dist', entry + '.d.ts'), entry === 'vue' ? "export * from './Grid.vue.js';" : 'export {};\n');
   }
   writeFileSync(join(cwd, 'dist', 'Grid.vue.d.ts'), 'export {};');
   mkdirSync(join(cwd, 'THIRD_PARTY_LICENSES'));
@@ -66,6 +66,16 @@ for (const path of ['dist/Grid.vue.d.ts', 'THIRD_PARTY_LICENSES/lucide.txt']) te
   const cwd = fixture();
   try { rmSync(join(cwd, path)); assert.equal(run(cwd).status, 1); }
   finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('rejects an extensionless declaration specifier in the packed artifact', () => {
+  const cwd = fixture();
+  try {
+    writeFileSync(join(cwd, 'dist', 'vue.d.ts'), "export * from './Grid.vue';");
+    assert.equal(run(cwd).status, 1);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
 
 test('fails closed without a non-empty package files allow-list', () => {

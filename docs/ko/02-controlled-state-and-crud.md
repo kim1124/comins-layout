@@ -142,6 +142,8 @@ type DashboardWidget<TData = unknown> = {
 | `serializeLayout` | `() => DashboardLayoutSnapshot` | 활성 컬럼 수와 배치 좌표를 직렬화합니다. |
 | `serializeState` | `() => DashboardStateSnapshot<TData>` | 활성 상태와 캐시된 모든 컬럼별 배치를 직렬화합니다. |
 
+0.3.3부터 `updateWidgetLayout` patch에 `minW`나 `maxW` 중 하나만 지정하면 다른 값은 위젯에 지정한 값을 유지합니다. 현재 컬럼 수에 맞춰 줄어든 다른 값과 크기 관계가 뒤집히면 그 값을 보정합니다. 예를 들어 6열에서 `10`/`12`로 지정한 위젯에 `{ maxW: 6 }`을 적용하면 `6`/`6`이 됩니다. `minW`와 `maxW`를 함께 지정한 patch는 그대로 적용합니다.
+
 컬럼·정렬·초기화 흐름과 저장 절차는 [컬럼, 정렬, 초기화](./04-columns-arrange-and-reset.md), [영속화](./05-persistence.md)를 참고합니다.
 
 ## 0.3.1 배치 검증

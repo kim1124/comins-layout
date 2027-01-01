@@ -83,10 +83,7 @@ export function addDashboardWidget<TData>(
       normalizeColumnLayout(nextWidget.layout, columns),
       columns,
     );
-    next[columns] = {
-      widgets: [...snapshot.widgets, layout],
-      previousLayouts: snapshot.previousLayouts,
-    };
+    next[columns] = appendColumnLayout(snapshot, nextWidget.layout, layout, columns);
     return next;
   }, {});
 
@@ -131,10 +128,7 @@ export function insertDashboardWidgetAtLayout<TData>(
       normalizeColumnLayout(targetLayout, columns),
       columns,
     );
-    next[columns] = {
-      widgets: [...snapshot.widgets, layout],
-      previousLayouts: snapshot.previousLayouts,
-    };
+    next[columns] = appendColumnLayout(snapshot, nextWidget.layout, layout, columns);
     return next;
   }, {});
   const inserted = applyDashboardLayoutSnapshot(
@@ -162,7 +156,9 @@ export function updateDashboardWidget<TData>(
             ...widget,
             ...patch,
             id: widget.id,
-            layout: patch.layout ? { ...patch.layout, id: widget.id } : widget.layout,
+            layout: patch.layout
+              ? reconcileWidthLimitEdit(widget.layout, { ...patch.layout, id: widget.id }, state.columns)
+              : widget.layout,
           }, state.columns)
         : widget,
     ),
@@ -182,7 +178,12 @@ export function updateDashboardWidgetLayout<TData>(
       widget.id === id
         ? {
             ...widget,
-            layout: normalizeLayout({ ...widget.layout, ...patch, id: widget.id }, state.columns),
+            layout: normalizeLayout(
+              WIDTH_LIMIT_KEYS.every((key) => Object.hasOwn(patch, key))
+                ? { ...widget.layout, ...patch, id: widget.id }
+                : reconcileWidthLimitEdit(widget.layout, { ...widget.layout, ...patch, id: widget.id }, state.columns),
+              state.columns,
+            ),
           }
         : widget,
     ),
@@ -201,10 +202,13 @@ export function removeDashboardWidget<TData>(
     }
 
     const { [id]: _removedPrevious, ...cachedPreviousLayouts } = snapshot.previousLayouts;
-    next[columns] = {
-      widgets: snapshot.widgets.filter((layout) => layout.id !== id),
-      previousLayouts: cachedPreviousLayouts,
-    };
+    next[columns] = withAuthoredWidthLimits(
+      {
+        widgets: snapshot.widgets.filter((layout) => layout.id !== id),
+        previousLayouts: cachedPreviousLayouts,
+      },
+      cachedAuthoredWidthLimitEntries(snapshot, columns, id),
+    );
     return next;
   }, {});
 
@@ -351,7 +355,12 @@ export function setDashboardColumns<TData>(
 
   const stateWithSourceSnapshot = withActiveColumnSnapshot(state);
   const targetSnapshot = stateWithSourceSnapshot.layoutsByColumn[nextColumns];
-  const targetLayouts = new Map(targetSnapshot?.widgets.map((layout) => [layout.id, layout]));
+  // Cached geometry wins; cached width limits resolve to their authored values.
+  const targetLayouts = new Map(
+    targetSnapshot
+      ? resolveCachedWidgetLayouts(targetSnapshot, nextColumns).map(({ layout }) => [layout.id, layout])
+      : [],
+  );
   const widgetIds = new Set(state.widgets.map((widget) => widget.id));
   const occupiedLayouts = (targetSnapshot?.widgets ?? [])
     .filter((layout) => widgetIds.has(layout.id))
@@ -359,10 +368,9 @@ export function setDashboardColumns<TData>(
   const widgets = state.widgets.map((widget) => {
     const cachedLayout = targetLayouts.get(widget.id);
     const layout = cachedLayout
-      ? normalizeColumnLayout(cachedLayout, nextColumns)
-      : placeLayoutInFirstAvailableSpace(
+      ?? placeLayoutInFirstAvailableSpace(
           occupiedLayouts,
-          normalizeColumnLayout(widget.layout, nextColumns),
+          fitAuthoredLayout(widget.layout, nextColumns),
           nextColumns,
         );
     if (!cachedLayout) {
@@ -399,10 +407,13 @@ export function applyDashboardLayoutSnapshot<TData>(
   return withActiveColumnSnapshot({
     ...stateWithSourceSnapshot,
     columns,
-    widgets: state.widgets.map((widget) => ({
-      ...widget,
-      layout: normalizeLayout(layouts.get(widget.id) ?? widget.layout, columns),
-    })),
+    widgets: state.widgets.map((widget) => {
+      const layout = layouts.get(widget.id);
+      return {
+        ...widget,
+        layout: normalizeLayout(layout ? reconcileWidthLimitEdit(widget.layout, layout, columns) : widget.layout, columns),
+      };
+    }),
     previousLayouts,
   });
 }
@@ -554,7 +565,7 @@ export function serializeDashboardState<TData>(state: DashboardLayoutState<TData
       }
 
       layoutsByColumn[columns] = createColumnLayoutSnapshot(
-        snapshot.widgets.map((layout) => ({ id: layout.id, layout })),
+        resolveCachedWidgetLayouts(snapshot, columns),
         snapshot.previousLayouts,
         columns,
       );
@@ -569,9 +580,16 @@ function createColumnLayoutSnapshot<TData>(
   columns: DashboardColumnCount,
 ): DashboardColumnLayoutSnapshot {
   const widgetIds = new Set(widgets.map((widget) => widget.id));
+  const authoredWidthLimits: WidthLimitEntry[] = [];
+  const layouts = widgets.map((widget) => {
+    const layout = normalizeColumnLayout({ ...widget.layout, id: widget.id }, columns);
+    const limits = clampedAuthoredWidthLimits(widget.layout, layout);
+    if (limits) authoredWidthLimits.push([widget.id, limits]);
+    return layout;
+  });
 
-  return {
-    widgets: widgets.map((widget) => normalizeColumnLayout({ ...widget.layout, id: widget.id }, columns)),
+  return withAuthoredWidthLimits({
+    widgets: layouts,
     previousLayouts: Object.fromEntries(
       Object.entries(previousLayouts)
         .filter(
@@ -580,7 +598,7 @@ function createColumnLayoutSnapshot<TData>(
         )
         .map(([id, layout]) => [id, normalizeColumnLayout({ ...layout, id }, columns)]),
     ),
-  };
+  }, authoredWidthLimits);
 }
 
 function normalizeLayoutsByColumn<TData>(
@@ -602,9 +620,15 @@ function normalizeLayoutsByColumn<TData>(
       return;
     }
 
-    const cachedWidgets = cachedSnapshot.widgets
-      .filter((layout): layout is DashboardWidgetLayout => Boolean(layout) && widgetIds.has(layout.id))
-      .map((layout) => ({ id: layout.id, layout: { ...layout, id: layout.id } }));
+    const cachedWidgets = resolveCachedWidgetLayouts(
+      {
+        widgets: cachedSnapshot.widgets.filter(
+          (layout): layout is DashboardWidgetLayout => Boolean(layout) && widgetIds.has(layout.id),
+        ),
+        authoredWidthLimits: ownDataValue(cachedSnapshot, "authoredWidthLimits"),
+      },
+      columns,
+    );
     const cachedPreviousLayouts = cachedSnapshot.previousLayouts ?? {};
 
     layoutsByColumn[columns] = createColumnLayoutSnapshot(cachedWidgets, cachedPreviousLayouts, columns);
@@ -788,6 +812,199 @@ function normalizeColumnLayout(layout: DashboardWidgetLayout, columns: Dashboard
     ...(maxW === undefined ? {} : { maxW }),
     ...(maxH === undefined ? {} : { maxH }),
   };
+}
+
+type WidthLimits = Pick<DashboardWidgetLayout, "minW" | "maxW">;
+type WidthLimitEntry = [DashboardWidgetId, WidthLimits];
+const WIDTH_LIMIT_KEYS = ["minW", "maxW"] as const;
+const MAX_DASHBOARD_COLUMNS = DASHBOARD_COLUMN_COUNTS.length;
+
+/** The `minW`/`maxW` pair a column count stores, matching normalizeColumnLayout. */
+function effectiveWidthLimits(limits: WidthLimits, columns: number): WidthLimits {
+  const minW = normalizeLayoutLimit(limits.minW, 1, columns);
+  return { minW, maxW: normalizeLayoutLimit(limits.maxW, minW ?? 1, columns) };
+}
+
+/**
+ * Internal (not part of the public `/core` facade): the layout with `minW`/`maxW`
+ * as `columns` applies them. Returns the same layout when nothing is clamped.
+ */
+export function toColumnWidthLimitLayout(layout: DashboardWidgetLayout, columns: number): DashboardWidgetLayout {
+  const effective = effectiveWidthLimits(layout, clampDashboardColumnCount(columns));
+  if (Object.is(effective.minW, layout.minW) && Object.is(effective.maxW, layout.maxW)) return layout;
+  const { minW: _minW, maxW: _maxW, ...rest } = layout;
+  return {
+    ...rest,
+    ...(effective.minW === undefined ? {} : { minW: effective.minW }),
+    ...(effective.maxW === undefined ? {} : { maxW: effective.maxW }),
+  };
+}
+
+function isAuthoredWidthLimitValue(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_DASHBOARD_COLUMNS;
+}
+
+/** Keys whose 12-column value differs from the stored value, as integers `1..12`. */
+function clampedAuthoredWidthLimits(authored: WidthLimits, stored: WidthLimits): WidthLimits | undefined {
+  const wide = effectiveWidthLimits(authored, MAX_DASHBOARD_COLUMNS);
+  const limits: WidthLimits = {};
+  let clamped = false;
+  for (const key of WIDTH_LIMIT_KEYS) {
+    const value = wide[key];
+    if (value !== undefined && value !== stored[key]) {
+      limits[key] = value;
+      clamped = true;
+    }
+  }
+  return clamped ? limits : undefined;
+}
+
+function withAuthoredWidthLimits(
+  snapshot: Omit<DashboardColumnLayoutSnapshot, "authoredWidthLimits">,
+  entries: WidthLimitEntry[],
+): DashboardColumnLayoutSnapshot {
+  // fromEntries defines own properties, so IDs such as "__proto__" stay data.
+  return entries.length > 0 ? { ...snapshot, authoredWidthLimits: Object.fromEntries(entries) } : snapshot;
+}
+
+function appendColumnLayout(
+  snapshot: DashboardColumnLayoutSnapshot,
+  authored: DashboardWidgetLayout,
+  layout: DashboardWidgetLayout,
+  columns: DashboardColumnCount,
+): DashboardColumnLayoutSnapshot {
+  const entries = cachedAuthoredWidthLimitEntries(snapshot, columns, layout.id);
+  const limits = clampedAuthoredWidthLimits(authored, layout);
+  return withAuthoredWidthLimits(
+    { widgets: [...snapshot.widgets, layout], previousLayouts: snapshot.previousLayouts },
+    limits ? [...entries, [layout.id, limits]] : entries,
+  );
+}
+
+/**
+ * Validates one widget's metadata against its normalized stored layout. The
+ * whole entry is discarded unless every present value is an integer `1..12`
+ * for a stored key, and the resolved pair is ordered and clamps back to the
+ * stored pair. Unknown keys are ignored.
+ */
+function readAuthoredWidthLimits(
+  value: unknown,
+  stored: WidthLimits,
+  columns: DashboardColumnCount,
+): WidthLimits | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const limits: WidthLimits = {};
+  let present = false;
+  for (const key of WIDTH_LIMIT_KEYS) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor) continue;
+    // An accessor key is invalid metadata: discard the entry without calling it.
+    const limit = "value" in descriptor ? descriptor.value : undefined;
+    if (!isAuthoredWidthLimitValue(limit) || stored[key] === undefined) return undefined;
+    limits[key] = limit;
+    present = true;
+  }
+  if (!present) return undefined;
+  const minW = limits.minW ?? stored.minW;
+  const maxW = limits.maxW ?? stored.maxW;
+  if (minW !== undefined && maxW !== undefined && minW > maxW) return undefined;
+  const effective = effectiveWidthLimits({ minW, maxW }, columns);
+  return effective.minW === stored.minW && effective.maxW === stored.maxW ? limits : undefined;
+}
+
+/** An own data property's value; accessors and missing or inherited keys are never read. */
+function ownDataValue(target: object, key: PropertyKey): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key);
+  return descriptor && "value" in descriptor ? descriptor.value : undefined;
+}
+
+/** A cache entry's own data metadata map; accessor, inherited and non-object fields are ignored without a call. */
+function authoredWidthLimitsMap(snapshot: object): object | undefined {
+  const map = ownDataValue(snapshot, "authoredWidthLimits");
+  return map && typeof map === "object" && !Array.isArray(map) ? map : undefined;
+}
+
+/**
+ * Validated, data-only metadata entries for the widgets a cache entry stores,
+ * in cached order, checked against each cached layout's stored width limits at
+ * `columns`. Invalid, accessor, inherited, non-enumerable and unknown-widget
+ * entries are omitted, so a rebuild never promotes an entry the previous own
+ * enumerable map iteration would not have copied.
+ */
+function cachedAuthoredWidthLimitEntries(
+  snapshot: Pick<DashboardColumnLayoutSnapshot, "widgets">,
+  columns: DashboardColumnCount,
+  excludedId: DashboardWidgetId,
+): WidthLimitEntry[] {
+  const limitsById = authoredWidthLimitsMap(snapshot);
+  if (!limitsById) return [];
+  const entries: WidthLimitEntry[] = [];
+  for (const cached of snapshot.widgets) {
+    if (cached.id === excludedId) continue;
+    const descriptor = Object.getOwnPropertyDescriptor(limitsById, cached.id);
+    if (!descriptor?.enumerable || !("value" in descriptor)) continue;
+    const limits = readAuthoredWidthLimits(
+      descriptor.value,
+      effectiveWidthLimits(cached, columns),
+      columns,
+    );
+    if (limits) entries.push([cached.id, limits]);
+  }
+  return entries;
+}
+
+/** Cached layouts normalized for their column count, with valid authored width limits applied. */
+function resolveCachedWidgetLayouts(
+  snapshot: Pick<DashboardColumnLayoutSnapshot, "widgets"> & { authoredWidthLimits?: unknown },
+  columns: DashboardColumnCount,
+): Array<{ id: DashboardWidgetId; layout: DashboardWidgetLayout }> {
+  const limitsById = authoredWidthLimitsMap(snapshot);
+  return snapshot.widgets.map((cached) => {
+    const stored = normalizeColumnLayout({ ...cached, id: cached.id }, columns);
+    const limits = limitsById
+      ? readAuthoredWidthLimits(ownDataValue(limitsById, cached.id), stored, columns)
+      : undefined;
+    return { id: cached.id, layout: limits ? { ...stored, ...limits } : stored };
+  });
+}
+
+/** A widget entering a column without cached geometry keeps its authored width limits. */
+function fitAuthoredLayout(layout: DashboardWidgetLayout, columns: DashboardColumnCount): DashboardWidgetLayout {
+  const normalized = normalizeColumnLayout(layout, columns);
+  const w = Math.min(normalized.maxW ?? columns, Math.max(normalized.minW ?? 1, normalized.w));
+  const authored: WidthLimits = {};
+  for (const key of WIDTH_LIMIT_KEYS) {
+    if (layout[key] !== undefined) authored[key] = layout[key];
+  }
+  return { ...normalized, ...authored, w, x: Math.min(normalized.x, columns - w) };
+}
+
+/**
+ * An explicit single `minW` or `maxW` edit that inverts the pair corrects the
+ * inherited key only when its authored value differs from its effective value
+ * at `columns`: a `maxW` edit uses min(effective minW, maxW) and a `minW` edit
+ * uses max(effective maxW, minW). Other edits are adopted unchanged; a partial
+ * patch that names both keys as own properties skips this correction.
+ */
+function reconcileWidthLimitEdit(
+  current: DashboardWidgetLayout,
+  next: DashboardWidgetLayout,
+  columns: number,
+): DashboardWidgetLayout {
+  const changed = WIDTH_LIMIT_KEYS.filter((key) => !Object.is(next[key], current[key]));
+  if (changed.length !== 1) return next;
+  const key = changed[0]!;
+  const inherited = key === "minW" ? "maxW" : "minW";
+  const value = next[key];
+  const inheritedValue = next[inherited];
+  if (!isAuthoredWidthLimitValue(value) || inheritedValue === undefined) return next;
+  const inverted = key === "maxW" ? inheritedValue > value : value > inheritedValue;
+  if (!inverted) return next;
+  const effective = effectiveWidthLimits(current, columns)[inherited];
+  if (effective === undefined || effective === current[inherited]) return next;
+  const corrected = { ...next };
+  corrected[inherited] = key === "maxW" ? Math.min(effective, value) : Math.max(effective, value);
+  return corrected;
 }
 
 function normalizeLayoutLimit(value: number | undefined, minimum: number, maximum?: number): number | undefined {

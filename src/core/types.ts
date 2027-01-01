@@ -101,6 +101,12 @@ export type DashboardLayoutSnapshot = {
 export type DashboardColumnLayoutSnapshot = {
   widgets: DashboardWidgetLayout[];
   previousLayouts: Record<DashboardWidgetId, DashboardWidgetLayout>;
+  /**
+   * Authored `minW`/`maxW` (integers `1..12`) for widgets whose stored value is
+   * clamped by this column count. Only clamped keys appear; the entry is
+   * omitted when nothing is clamped. Invalid entries are discarded per widget.
+   */
+  authoredWidthLimits?: Record<DashboardWidgetId, Pick<DashboardWidgetLayout, "minW" | "maxW">>;
 };
 
 export type DashboardLayoutsByColumn = Partial<

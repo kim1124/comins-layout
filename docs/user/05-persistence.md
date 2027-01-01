@@ -35,6 +35,8 @@ Keep `onLayoutCommit={dashboard.commands.applyLayoutSnapshot}` connected before 
 
 `DashboardColumnLayoutSnapshot` stores one column count's widget geometry and its maximize/minimize `previousLayouts`. `DashboardLayoutsByColumn` is the partial `1..12` map of those snapshots. `DashboardStateSnapshot<TData>` always writes `layoutsByColumn: DashboardLayoutsByColumn`; `DashboardStateSnapshotInput<TData>` accepts the same optional `layoutsByColumn` member so legacy input remains valid.
 
+Cached entries store `minW`/`maxW` clamped to their column count. When that clamps a widget's authored value, the entry also writes the optional `authoredWidthLimits` map, for example `{ "a": { "minW": 10, "maxW": 12 } }`, holding the authored integers `1..12`. Returning to that column count restores the authored values to `widget.layout`. Restore discards an invalid map entry for that widget and keeps the stored clamped values. Snapshots without the field restore as before. If you validate snapshots with a strict schema that rejects unknown keys, allow this field.
+
 Column changes retain each visited column's geometry. CRUD removes or adds the same widget identity across cached layouts, layout-only commands update only the active cache entry, and maximize/minimize/restore preserve the active cache's restore geometry.
 
 `serializeLayout()` is the active columns' layout-only snapshot. `serializeState()` is the complete state snapshot.

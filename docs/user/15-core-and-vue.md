@@ -1,6 +1,6 @@
-# Core and Vue 3 (0.3.2)
+# Core and Vue 3 (0.3.3)
 
-This chapter describes version 0.3.2. Existing root React imports remain compatible. `/react` is an explicit React entry, `/vue` supports Vue `>=3.5.0 <4.0.0`, and `/core` exposes framework-independent state helpers and types. Vanilla and Svelte renderers are not shipped.
+This chapter describes version 0.3.3. Existing root React imports remain compatible. `/react` is an explicit React entry, `/vue` supports Vue `>=3.5.0 <4.0.0`, and `/core` exposes framework-independent state helpers and types. Vanilla and Svelte renderers are not shipped.
 
 ## Ownership and entry points
 
@@ -11,7 +11,7 @@ This chapter describes version 0.3.2. Existing root React imports remain compati
 | `comins-grid-layout/vue` | Vue Composables, SFC renderer and slots | Vue 3.5 or later within major 3 |
 | `comins-grid-layout/styles.css` | Shared visual styles | Browser |
 
-Core does not expose the reducer, mutation queue, resize scheduler, option mapper, or GridStack handle. Browser lifecycle and engine integration are internal shared layers; a public Vanilla renderer is not implied. The package installation may contain GridStack because it is a package dependency, but importing `/core` does not load it or either framework. React/Vue peers are optional so install only the framework you use.
+Core does not expose the reducer, mutation queue, resize scheduler, option mapper, or GridStack handle. Browser lifecycle and engine integration are internal shared layers; a public Vanilla renderer is not implied. The package installation may contain GridStack because it is a package dependency, but importing `/core` does not load it or either framework. React/Vue peers are optional so install only the framework you use. Since 0.3.3, every entry's type declarations resolve with the same exports under TypeScript `moduleResolution: "NodeNext"` and `"Bundler"`.
 
 ```ts
 import { createDashboardLayoutState, serializeDashboardState } from 'comins-grid-layout/core';
@@ -25,7 +25,7 @@ const snapshot = serializeDashboardState(state);
 Install the package and Vue:
 
 ```bash
-npm install comins-grid-layout@0.3.2 vue@^3.5
+npm install comins-grid-layout@0.3.3 vue@^3.5
 ```
 
 Import both GridStack CSS and package CSS once in your browser entry:

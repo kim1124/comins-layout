@@ -98,6 +98,15 @@ try {
     const entryRoot = join(root, "node_modules/comins-grid-layout");
     const graphs = verifyFrameworkBoundary(entryRoot);
     await cp(join(repository, "test/consumer", consumer.framework), root, { recursive: true });
+    // Public declarations must resolve with identical exports under NodeNext and Bundler.
+    const entries = { core: ["comins-grid-layout/core"], react: ["comins-grid-layout", "comins-grid-layout/react", "comins-grid-layout/core"], vue: ["comins-grid-layout/vue", "comins-grid-layout/core"] }[consumer.framework];
+    await cp(join(repository, "test/consumer/resolution-check.mjs"), join(root, "resolution-check.mjs"));
+    const resolution = JSON.parse(run(process.execPath, ["resolution-check.mjs", JSON.stringify(entries), JSON.stringify(consumer.framework === "core" ? ["ES2022"] : ["ES2022", "DOM", "DOM.Iterable"])], root));
+    assert.equal(resolution.typescript, "6.0.3");
+    assert.deepEqual(resolution.NodeNext, resolution.Bundler, "NodeNext and Bundler export different public names");
+    for (const entry of entries) assert.ok(resolution.NodeNext[entry].length > 0, "Empty public entry " + entry);
+    if (consumer.framework === "react") assert.deepEqual(resolution.NodeNext["comins-grid-layout"], resolution.NodeNext["comins-grid-layout/react"]);
+    if (consumer.framework === "vue") for (const name of resolution.NodeNext["comins-grid-layout/core"]) assert.ok(resolution.NodeNext["comins-grid-layout/vue"].includes(name), "Vue entry lost Core export " + name);
     const compilerOptions = { strict: true, skipLibCheck: false, target: "ES2022", module: "ESNext", moduleResolution: "Bundler", types: consumer.framework === "core" ? [] : ["vite/client"], lib: consumer.framework === "core" ? ["ES2022"] : ["ES2022", "DOM", "DOM.Iterable"], jsx: consumer.framework === "react" ? "react-jsx" : "preserve", outDir: "compiled", noEmit: consumer.framework !== "core" };
     await json(join(root, "tsconfig.json"), { compilerOptions, include: ["main.ts", "main.tsx", "App.vue"], exclude: ["negative.vue"] });
     const typechecker = consumer.framework === "vue" ? "vue-tsc/bin/vue-tsc.js" : "typescript/bin/tsc";
@@ -124,7 +133,7 @@ try {
     }
     const exactVersions = {};
     for (const name of ["comins-grid-layout", "gridstack", "typescript", ...consumer.packages.map(value => value.slice(0, value.lastIndexOf("@")))]) exactVersions[name] = await installed(root, name);
-    report.consumers.push({ name: consumer.name, versions: exactVersions, graphs, types: "pass", negativeTypes: consumer.framework === "vue" ? "pass" : "not-applicable", build: consumer.framework === "core" ? "TypeScript" : "Vite production", runtime: consumer.framework === "core" ? "isolated Node" : "Chromium mount/resize/legacy-maximize/restore/legacy-minimize/remove", status: "pass" });
+    report.consumers.push({ name: consumer.name, versions: exactVersions, graphs, types: "pass", declarationResolution: { modes: ["NodeNext", "Bundler"], exports: resolution.NodeNext }, negativeTypes: consumer.framework === "vue" ? "pass" : "not-applicable", build: consumer.framework === "core" ? "TypeScript" : "Vite production", runtime: consumer.framework === "core" ? "isolated Node" : "Chromium mount/resize/legacy-maximize/restore/legacy-minimize/remove", status: "pass" });
     console.log("Consumer passed:", consumer.name, JSON.stringify(exactVersions));
   }
 } finally {
