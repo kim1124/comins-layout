@@ -1,6 +1,6 @@
-# Current Component API Reference (`0.3.2`)
+# Current Component API Reference (`0.3.3`)
 
-This reference follows version `0.3.2`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
+This reference follows version `0.3.3`. For an interactive reading path, run the example server and open `/api`: choose a feature, run its shared Playground example, inspect minimal code, then expand detailed signatures.
 
 ## DashboardGrid
 
@@ -100,6 +100,8 @@ type DashboardWidget<TData = unknown> = {
 type DashboardColumnLayoutSnapshot = {
   widgets: DashboardWidgetLayout[];
   previousLayouts: Record<DashboardWidgetId, DashboardWidgetLayout>;
+  // Authored minW/maxW (integers 1..12) of widgets whose limits this column count clamps.
+  authoredWidthLimits?: Record<DashboardWidgetId, Pick<DashboardWidgetLayout, "minW" | "maxW">>;
 };
 
 type DashboardLayoutsByColumn = Partial<

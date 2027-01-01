@@ -21,7 +21,7 @@ Use the `responsive` prop when GridStack should calculate the active column coun
 />
 ```
 
-When you omit `columnMax`, both initial setup and later responsive updates use 12. A one-column layout saves `w: 1` and keeps `minW` for wider layouts.
+When you omit `columnMax`, both initial setup and later responsive updates use 12. A one-column layout saves `w: 1` and keeps `minW` for wider layouts. Column changes keep the widget's authored `minW`/`maxW` in `widget.layout`, so they can exceed the active column count; each column count applies them clamped to its own count.
 
 `responsive` must provide a positive `columnWidth` or at least one breakpoint. `columnMax` limits width-derived columns to `1..12`. Breakpoint `maxWidth` values must be positive and unique, and each breakpoint column must be `1..12`. Supported layout strategies are `list`, `compact`, `moveScale`, `move`, `scale`, and `none`.
 

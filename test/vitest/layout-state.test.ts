@@ -344,6 +344,70 @@ describe("dashboard layout state", () => {
       },
     };
 
+    describe("width constraints clamped by a narrower active column", () => {
+      const constrained = () => createDashboardLayoutState({
+        columns: 12,
+        widgets: [
+          { id: "a", locked: true, layout: { id: "a", x: 0, y: 0, w: 6, h: 2, minW: 4, maxW: 8, minH: 2, maxH: 5 } },
+          { id: "b", layout: { id: "b", x: 6, y: 0, w: 6, h: 2 } },
+        ],
+      });
+      const layoutOf = (state: ReturnType<typeof constrained>, id: string) =>
+        state.widgets.find(widget => widget.id === id)!.layout;
+
+      it("keeps the authored minW/maxW on the active widget in a newly encountered column after 12 -> 1", () => {
+        const one = setDashboardColumns(constrained(), 1);
+        expect(layoutOf(one, "a")).toMatchObject({ w: 1, minW: 4, maxW: 8 });
+        expect(one.layoutsByColumn[1]!.widgets.find(layout => layout.id === "a")).toMatchObject({ minW: 1, maxW: 1 });
+
+        const six = setDashboardColumns(one, 6);
+        expect(layoutOf(six, "a")).toMatchObject({ minW: 4, maxW: 8, minH: 2, maxH: 5 });
+        expect(layoutOf(six, "a").w).toBe(4);
+        expect(six.widgets.find(widget => widget.id === "a")!.locked).toBe(true);
+        expect(layoutOf(six, "b")).not.toHaveProperty("minW");
+        expect(layoutOf(six, "b")).not.toHaveProperty("maxW");
+        expect(six.layoutsByColumn[6]!.widgets.find(layout => layout.id === "a")).toMatchObject({ minW: 4, maxW: 6 });
+
+        const nine = setDashboardColumns(six, 9);
+        expect(layoutOf(nine, "a")).toMatchObject({ minW: 4, maxW: 8 });
+
+        const twelve = setDashboardColumns(nine, 12);
+        expect(layoutOf(twelve, "a")).toEqual({ id: "a", x: 0, y: 0, w: 6, h: 2, minW: 4, maxW: 8, minH: 2, maxH: 5 });
+      });
+
+      it("never stores a cached constraint above the target column count", () => {
+        const state = createDashboardLayoutState({
+          columns: 12,
+          widgets: [{ id: "a", layout: { id: "a", x: 0, y: 0, w: 10, h: 2, minW: 10, maxW: 12 } }],
+        });
+        const three = setDashboardColumns(setDashboardColumns(state, 1), 3);
+        expect(layoutOf(three, "a")).toMatchObject({ w: 3, minW: 10, maxW: 12 });
+        expect(three.layoutsByColumn[3]!.widgets.find(layout => layout.id === "a")).toMatchObject({ w: 3, minW: 3, maxW: 3 });
+      });
+
+      it("keeps a narrower-column constraint that is not a clamp of a wider cached value", () => {
+        const six = setDashboardColumns(constrained(), 6);
+        const edited = updateDashboardWidgetLayout(six, "a", { minW: 6, w: 6 });
+        const nine = setDashboardColumns(edited, 9);
+        expect(layoutOf(nine, "a")).toMatchObject({ minW: 6 });
+      });
+
+      it("does not invent constraints without a wider cached snapshot", () => {
+        const state = createDashboardLayoutState({
+          columns: 1,
+          widgets: [{ id: "a", layout: { id: "a", x: 0, y: 0, w: 1, h: 2, minW: 1, maxW: 1 } }],
+        });
+        expect(layoutOf(setDashboardColumns(state, 6), "a")).toMatchObject({ minW: 1, maxW: 1 });
+      });
+
+      it("recovers the authored constraint after a serialized one-column state is restored", () => {
+        const one = setDashboardColumns(constrained(), 1);
+        const restored = createDashboardLayoutState(JSON.parse(JSON.stringify(serializeDashboardState(one))));
+        expect(layoutOf(restored, "a")).toMatchObject({ w: 1, minW: 4, maxW: 8 });
+        expect(layoutOf(setDashboardColumns(restored, 6), "a")).toMatchObject({ w: 4, minW: 4, maxW: 8 });
+      });
+    });
+
     it("migrates a legacy snapshot by creating an active-column cache entry", () => {
       const state = createDashboardLayoutState({
         columns: 6,

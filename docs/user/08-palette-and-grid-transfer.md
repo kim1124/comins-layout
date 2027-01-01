@@ -84,6 +84,8 @@ Controlled deletion through an external DOM drop target is demonstrated separate
 
 Palette candidates always use `copy`. A rejecting predicate leaves both states unchanged. Transfer is fail-closed: setting `acceptExternalWidgets` without handling `onWidgetDropRequest` leaves controlled state unchanged after the adapter removes the temporary target node. For non-drag alternatives, invoke the same pure insertion or transfer helper from a button. `/examples/transfer` remains a `0.2.x` compatibility redirect.
 
+Since 0.3.3, grid-to-grid transfer validates and drops with the `minW`/`maxW` applied at the source grid's column count. A widget whose authored `minW` exceeds the source column count can be transferred, and the target receives the clamped limits.
+
 ## Cancelled and interrupted drags
 
 As of 0.3.2:

@@ -33,6 +33,8 @@ Playground: `/examples/layout/persistence`. 이 예제의 저장 버튼은 페�
 
 `DashboardColumnLayoutSnapshot`은 한 컬럼 수의 위젯 좌표와 최대화·최소화 복원용 `previousLayouts`를 보관합니다. `DashboardLayoutsByColumn`은 이 스냅샷을 1~12 범위의 컬럼 수에 연결하는 부분 맵입니다. 출력 `DashboardStateSnapshot<TData>`에는 `layoutsByColumn: DashboardLayoutsByColumn`이 항상 포함되고 입력 `DashboardStateSnapshotInput<TData>`에서는 선택 항목입니다.
 
+캐시 항목은 `minW`/`maxW`를 해당 컬럼 수에 맞춰 줄여 저장합니다. 이때 위젯에 지정한 값이 줄어들면 선택 필드 `authoredWidthLimits` 맵에 원래 정수 값(1~12)을 함께 기록합니다. 예: `{ "a": { "minW": 10, "maxW": 12 } }`. 그 컬럼 수로 돌아가면 `widget.layout`에 원래 값을 복원합니다. 복원 시 맵 항목이 올바르지 않으면 그 위젯의 항목을 버리고 저장된 값을 사용합니다. 이 필드가 없는 스냅샷도 이전과 같이 복원됩니다. 알 수 없는 키를 거부하는 엄격한 스키마로 스냅샷을 검증한다면 이 필드를 허용해야 합니다.
+
 각 컬럼 수의 최근 배치는 캐시에 남습니다. 추가·삭제는 다른 컬럼의 캐시에도 동일한 위젯 ID로 반영합니다. 좌표만 바꾸는 명령은 활성 캐시만 갱신합니다. 최대화·최소화·복원은 활성 캐시의 복원 좌표를 유지합니다.
 
 React에서 `12 -> 6 -> 12` 열 전환과 저장을 별도 이벤트로 실행합니다. `setColumns`는 다음 렌더링을 요청하므로 같은 이벤트에서 바로 `serializeState()`를 호출하면 변경 전 상태를 읽습니다. 아래 버튼은 앞의 저장·복원 함수와 같은 컴포넌트에서 사용합니다. 12열로 시작해 6열로 전환하고, 화면이 바뀐 뒤 다시 12열로 전환합니다. 12열이 표시되면 저장합니다. 이후 복원하면 두 열 수의 배치가 모두 남습니다.

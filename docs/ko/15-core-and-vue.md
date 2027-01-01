@@ -1,6 +1,6 @@
-# Core와 Vue 3 (0.3.2)
+# Core와 Vue 3 (0.3.3)
 
-이 문서는 0.3.2 기준이다. 기존 루트 React import는 유지한다. `/react`는 명시적인 React 진입점, `/vue`는 Vue `>=3.5.0 <4.0.0`, `/core`는 프레임워크 독립 상태 함수와 타입을 제공한다. Vanilla·Svelte 렌더러는 제공하지 않는다.
+이 문서는 0.3.3 기준이다. 기존 루트 React import는 유지한다. `/react`는 명시적인 React 진입점, `/vue`는 Vue `>=3.5.0 <4.0.0`, `/core`는 프레임워크 독립 상태 함수와 타입을 제공한다. Vanilla·Svelte 렌더러는 제공하지 않는다.
 
 ## 소유권과 진입점
 
@@ -11,7 +11,7 @@
 | `comins-grid-layout/vue` | Vue Composable·SFC·슬롯 | Vue 3.5 이상, major 3 |
 | `comins-grid-layout/styles.css` | 공통 시각 스타일 | 브라우저 |
 
-Core는 reducer, mutation queue, resize scheduler, option mapper, GridStack handle을 공개하지 않는다. Browser lifecycle과 엔진 연결은 내부 공통 계층이다. 이 분리가 공개 Vanilla 렌더러 제공을 의미하지 않는다. GridStack은 패키지 의존성이므로 설치 파일은 존재할 수 있지만 `/core` import는 GridStack·React·Vue를 로드하지 않는다. React/Vue는 선택적 peer이므로 사용하는 프레임워크만 설치한다.
+Core는 reducer, mutation queue, resize scheduler, option mapper, GridStack handle을 공개하지 않는다. Browser lifecycle과 엔진 연결은 내부 공통 계층이다. 이 분리가 공개 Vanilla 렌더러 제공을 의미하지 않는다. GridStack은 패키지 의존성이므로 설치 파일은 존재할 수 있지만 `/core` import는 GridStack·React·Vue를 로드하지 않는다. React/Vue는 선택적 peer이므로 사용하는 프레임워크만 설치한다. 0.3.3부터 모든 진입점의 타입 선언은 TypeScript `moduleResolution: "NodeNext"`와 `"Bundler"`에서 같은 export로 해석된다.
 
 ```ts
 import { createDashboardLayoutState, serializeDashboardState } from 'comins-grid-layout/core';
@@ -25,7 +25,7 @@ const snapshot = serializeDashboardState(state);
 패키지와 Vue를 설치한다.
 
 ```bash
-npm install comins-grid-layout@0.3.2 vue@^3.5
+npm install comins-grid-layout@0.3.3 vue@^3.5
 ```
 
 브라우저 진입점에서 두 CSS를 한 번씩 가져온다.

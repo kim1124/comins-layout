@@ -37,9 +37,12 @@ export function verifyFrameworkBoundary(root) {
   const result = {};
   for (const [entry, framework] of [[".", "react"], ["./react", "react"], ["./vue", "vue"], ["./core", "core"]]) {
     const visited = new Set();
+    const insideDist = path => relative(root, path).split(sep).join("/").startsWith("dist/");
     const visit = file => {
+      // Both the lexical path consumers resolve and its real target must stay inside dist.
+      if (!insideDist(file)) throw new Error("Artifact dependency escapes dist: " + relative(root, file));
       file = realpathSync(file);
-      if (!relative(root, file).split(sep).join("/").startsWith("dist/")) throw new Error("Artifact dependency escapes dist");
+      if (!insideDist(file)) throw new Error("Artifact dependency escapes dist");
       if (visited.has(file)) return;
       visited.add(file);
       const declaration = file.endsWith(".d.ts");
@@ -52,8 +55,11 @@ export function verifyFrameworkBoundary(root) {
           if (!allowed.test(specifier)) throw new Error(`${entry} imports forbidden ${specifier} in ${relative(root, file)}`);
           return;
         }
+        // NodeNext ESM consumers cannot resolve extensionless or directory declaration specifiers.
+        if (declaration && !specifier.endsWith(".js")) throw new Error(`Declaration specifier is not NodeNext-compatible: ${specifier} in ${relative(root, file)}`);
         const base = resolve(dirname(file), specifier);
-        const candidates = declaration ? [base.replace(/\.js$/, "") + ".d.ts", base + ".d.ts", resolve(base, "index.d.ts"), base] : [base];
+        // A `.js` declaration specifier resolves only to its exact `.d.ts` substitution, as TypeScript does.
+        const candidates = declaration ? [base.slice(0, -3) + ".d.ts"] : [base];
         const target = candidates.find(path => existsSync(path) && (declaration ? path.endsWith(".d.ts") : /\.m?js$/.test(path)));
         if (!target) throw new Error("Missing artifact dependency: " + specifier);
         visit(target);

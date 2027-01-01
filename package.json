@@ -1,13 +1,13 @@
 {
   "name": "comins-grid-layout",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.example.config.ts",
     "build:examples": "vite build --config vite.example.config.ts",
     "preview:examples": "vite preview --config vite.example.config.ts --host 127.0.0.1",
     "docs:readme-gif": "node scripts/capture-readme-demo.mjs",
-    "build": "vite build && npm run build:types:vue && cp src/styles.css dist/styles.css",
+    "build": "vite build && npm run build:types:vue && node scripts/fix-declaration-specifiers.mjs dist && cp src/styles.css dist/styles.css",
     "check:licenses": "node scripts/check-third-party-notices.mjs",
     "check:npm-identity": "node scripts/check-npm-registry-identity.mjs",
     "check:security": "node scripts/check-public-identities.mjs",

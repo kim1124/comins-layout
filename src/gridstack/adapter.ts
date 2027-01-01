@@ -10,7 +10,7 @@ import { mapDashboardGridOptions, mapDashboardWidgetOptions } from "./option-map
 import { beginCopyDragPreview } from "./copy-drag-preview";
 import type { DashboardGridOptionInput } from "./option-mapper";
 import { clampDashboardColumnCount } from "../core/columns";
-import { createDashboardLayoutState, insertDashboardWidgetAtLayout } from "../core/layout-state";
+import { createDashboardLayoutState, insertDashboardWidgetAtLayout, toColumnWidthLimitLayout } from "../core/layout-state";
 import type {
   DashboardExternalDropTarget,
   DashboardLayoutSnapshot,
@@ -101,6 +101,15 @@ export function sameDashboardLayoutSnapshot(
     const candidate = rightById.get(widget.id);
     return Boolean(candidate && layoutFields.every((field) => widget[field] === candidate[field]));
   });
+}
+
+/** Internal: the widget with `minW`/`maxW` clamped to `columns`, or the same widget when unchanged. */
+export function createDashboardTransferSourceWidget<TData>(
+  widget: DashboardWidget<TData>,
+  columns: number,
+): DashboardWidget<TData> {
+  const layout = toColumnWidthLimitLayout(widget.layout, columns);
+  return layout === widget.layout ? widget : { ...widget, layout };
 }
 
 export function createDashboardWidgetDropRequest<TData>(
@@ -584,7 +593,7 @@ export function createDashboardGridAdapter<TData>(
     runSync(appliedOptions, currentOptions);
   };
 
-  const syncTransferSourceRegistry = () => {
+  const syncTransferSourceRegistry = (columns: number) => {
     registeredTransferSources.forEach(({ dispose }) => dispose());
     registeredTransferSources.clear();
 
@@ -599,7 +608,9 @@ export function createDashboardGridAdapter<TData>(
       }
       const dispose = registerDashboardGridDragSource(item, {
         gridId,
-        widget,
+        // Authored width limits may exceed the active column count; transfer
+        // validates and drops with the limits this grid applies.
+        widget: createDashboardTransferSourceWidget(widget, columns),
         mode: currentOptions.gridTransferMode ?? "move",
         restoreSource: (transferredItem) => restoreTransferredGridItem(transferredItem, widget.id),
         onTargetAcceptance: (target, accepted) => {
@@ -681,7 +692,7 @@ export function createDashboardGridAdapter<TData>(
       } finally {
         grid.engine.maxRow = engineMaxRow;
       }
-      syncTransferSourceRegistry();
+      syncTransferSourceRegistry(effectiveColumns);
     } finally {
       grid.batchUpdate(false);
       isSyncingControlledState = false;

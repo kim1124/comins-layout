@@ -22,15 +22,15 @@ Its React and Vue renderers display widgets from application state. Core provide
 
 Recorded with the React renderer in 0.3.2.
 
-## What's new in 0.3.2
+## What's new in 0.3.3
 
-- **Check `cellHeight` strings.** Values GridStack cannot parse, such as `"96px 10px"`, now throw `DashboardGridConfigurationError` during validation.
-- A grid keeps its next layout change after a widget from another grid passes over it and the drag ends elsewhere or is canceled.
-- Removing a grid during a drag or resize now cleans up the gesture. Removing a hovered grid returns the visiting widget to its source grid.
-- `willItFit` leaves the input layout intact.
-- React `widgets:clear` events include widgets added earlier in the same batch.
+- **Authored width limits survive column changes.** `widget.layout` keeps its `minW`/`maxW` after switching to fewer columns; each column count applies them clamped to its own count.
+- Column layout snapshots can carry an optional `authoredWidthLimits` field. Snapshots without it restore as before; strict schemas that reject unknown keys must allow it.
+- Editing only `minW` or only `maxW` keeps the other authored value.
+- Grid-to-grid transfer uses the limits applied at the source grid's column count.
+- Published type declarations resolve with `moduleResolution: "NodeNext"` as well as `"Bundler"`.
 
-See the [0.3.2 release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#032).
+See the [0.3.3 release notes](https://github.com/kim1124/comins-layout/blob/main/CHANGELOG.md#033).
 
 ## Installation
 

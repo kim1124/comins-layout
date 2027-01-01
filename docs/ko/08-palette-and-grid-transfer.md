@@ -75,6 +75,8 @@ React/Vue 예제의 `A → B 전송 허용/차단` 토글은 같은 위젯으로
 
 팔레트 후보는 항상 `copy`를 사용합니다. 그리드 송신 기본값은 `move`입니다. 수신 조건에서 거부하면 두 그리드 상태가 유지됩니다. `acceptExternalWidgets`를 설정하고 `onWidgetDropRequest`를 처리하지 않아도 어댑터가 임시 노드를 제거하며 제어 상태를 변경하지 않습니다. 비어 있지 않은 `gridId`는 `acceptExternalWidgets`와 `gridTransferMode`의 필수 조건이며, 잘못된 설정은 `DashboardGridConfigurationError`를 발생시킵니다. 요청을 재처리할 수 있는 앱은 `operationId`로 중복을 제거합니다. 드래그 대체 버튼에서도 같은 순수 삽입·전송 helper를 호출할 수 있습니다. `/examples/transfer`는 `0.2.x` 호환 리디렉션입니다.
 
+0.3.3부터 그리드 간 전송은 송신 그리드의 컬럼 수에 맞춰 적용한 `minW`/`maxW`로 검증하고 놓습니다. 위젯에 지정한 `minW`가 송신 그리드의 컬럼 수보다 커도 전송할 수 있으며, 수신 그리드는 줄어든 제한값을 받습니다.
+
 ## 취소되거나 중단된 드래그
 
 다음 규칙은 0.3.2부터 적용됩니다.
